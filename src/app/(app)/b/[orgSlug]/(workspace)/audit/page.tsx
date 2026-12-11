@@ -1,0 +1,54 @@
+import type { Metadata } from "next";
+import { prisma } from "@/lib/db";
+import { requireMembership } from "@/server/auth";
+
+export const metadata: Metadata = { title: "Business audit" };
+
+const actions: Record<string, string> = {
+  create: "Workspace created",
+  update: "Organisation settings updated",
+  invite: "Invitation created",
+  accept: "Invitation accepted",
+  revoke: "Invitation revoked",
+  remove_member: "Member removed",
+  role_change: "Member role changed",
+};
+
+const timestamp = new Intl.DateTimeFormat("en-LK", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Colombo",
+});
+
+export default async function AuditPage({ params }: PageProps<"/b/[orgSlug]/audit">) {
+  const { orgSlug } = await params;
+  const { organisationId } = await requireMembership(orgSlug);
+  const rows = await prisma.auditLog.findMany({
+    where: { organisationId },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: 40,
+    select: { id: true, action: true, createdAt: true },
+  });
+  return (
+    <div className="space-y-4 pt-5 sm:px-2">
+      <h1 className="text-4xl font-medium tracking-tight">Audit</h1>
+      <section className="panel p-5">
+        <h2 className="text-lg font-medium">Recent activity</h2>
+        {rows.length ? (
+          <ul className="mt-3 divide-y">
+            {rows.map((row) => (
+              <li key={row.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
+                <span>{actions[row.action] ?? "Workspace activity"}</span>
+                <time className="text-muted-foreground" dateTime={row.createdAt.toISOString()}>
+                  {timestamp.format(row.createdAt)}
+                </time>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">No activity recorded yet.</p>
+        )}
+      </section>
+    </div>
+  );
+}

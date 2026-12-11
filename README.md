@@ -86,6 +86,12 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000), create an account, and choose your active tax profile under **Settings → Tax profiles**.
 
+### Business settings and invitations
+
+- Set `BUSINESS_ENCRYPTION_KEY` to 32 random bytes represented as 64 hex characters. Generate a key with `openssl rand -hex 32`, keep it in your secret store, and use the same key across deployments that share the database.
+- To send workspace invitations by email, set `RESEND_API_KEY` and `BUSINESS_INVITE_FROM` using a verified sending domain. Set `NEXT_PUBLIC_APP_URL` to the URL recipients use to reach Mizan. When email delivery is unavailable, the owner can copy the single-use link and send it directly.
+- To rotate the key, move the old value to `BUSINESS_ENCRYPTION_PREVIOUS_KEY` and set the new active key. An owner can save each organisation’s Settings to re-encrypt its saved identifiers. Keep the previous key until you verify every organisation’s identifiers decrypt with the new key alone. Retain the old key securely while older database backups still need it.
+
 ## How the estimates work
 
 **Income tax.** Mizan uses the dates and brackets from your active profile. It takes recorded taxable income, subtracts personal relief down to a minimum of zero, and taxes each bracket’s share at its own rate. It projects annual income from your pace so far. Enter **Expected annual income** to preview a different full-year amount without changing your recorded entries.

@@ -27,7 +27,7 @@ const findMembership = cache(async (orgSlug: string) => {
     select: {
       organisationId: true,
       role: true,
-      organisation: { select: { slug: true, legalName: true } },
+      organisation: { select: { slug: true, legalName: true, countryCode: true } },
     },
   });
   if (!membership) notFound();

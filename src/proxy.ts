@@ -6,6 +6,7 @@ export default clerkMiddleware(
     const publicPaths = ["/sign-in", "/sign-up", "/__clerk"];
     if (
       pathname === "/" ||
+      /^\/b\/[a-z0-9-]{1,80}\/invites\/accept$/.test(pathname) ||
       publicPaths.some((path) => pathname === path || pathname.startsWith(`${path}/`))
     ) {
       return;

@@ -8,6 +8,7 @@ import {
   PERSONAL_WORKSPACE,
 } from "@/lib/business/workspaces";
 import { prisma } from "@/lib/db";
+import { writeAudit } from "@/server/audit";
 import { requireMembership, requireUser } from "@/server/auth";
 
 type FormState = { error?: string; values?: Record<string, string> };
@@ -61,14 +62,12 @@ export async function createBusinessWorkspace(
       },
       select: { id: true },
     });
-    await tx.auditLog.create({
-      data: {
-        organisationId: organisation.id,
-        actorUserId: user.id,
-        action: "create",
-        entityType: "Organisation",
-        entityId: organisation.id,
-      },
+    await writeAudit(tx, {
+      organisationId: organisation.id,
+      actorUserId: user.id,
+      action: "create",
+      entityType: "Organisation",
+      entityId: organisation.id,
     });
     await tx.user.update({
       where: { id: user.id },

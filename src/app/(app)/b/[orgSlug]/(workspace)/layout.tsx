@@ -1,10 +1,8 @@
-import Link from "next/link";
 import { UserButton } from "@clerk/nextjs";
-import { House } from "lucide-react";
 import { AuthProvider } from "@/components/auth-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { WorkspaceSwitcher } from "@/components/workspaces/workspace-switcher";
-import { businessDashboard } from "@/lib/business/workspaces";
+import { BusinessNavigation } from "@/components/business/navigation";
 import { getWorkspaceMemberships, requireMembership, requireUser } from "@/server/auth";
 
 export default async function BusinessLayout({ children, params }: LayoutProps<"/b/[orgSlug]">) {
@@ -16,21 +14,17 @@ export default async function BusinessLayout({ children, params }: LayoutProps<"
   return (
     <AuthProvider>
       <div className="app-frame mx-auto grid min-h-dvh max-w-[1600px] items-start gap-3 p-3 sm:m-3 sm:min-h-[calc(100dvh-1.5rem)] sm:grid-cols-[68px_minmax(0,1fr)] lg:grid-cols-[232px_minmax(0,1fr)] 2xl:mx-auto">
+        <a
+          href="#business-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:p-3 focus:text-primary-foreground"
+        >
+          Skip to main content
+        </a>
         <aside className="panel sticky top-3 hidden h-[calc(100dvh-3rem)] flex-col gap-3 overflow-y-auto p-2 sm:flex">
           <div className="@container">
             <WorkspaceSwitcher {...switcher} />
           </div>
-          <nav aria-label="Business navigation">
-            <Link
-              href={businessDashboard(organisation.slug)}
-              aria-current="page"
-              aria-label="Business dashboard"
-              className="flex min-h-11 items-center justify-center gap-3 rounded-full bg-primary px-3 text-sm font-medium text-primary-foreground lg:justify-start"
-            >
-              <House size={18} strokeWidth={1.75} />
-              <span className="hidden lg:inline">Dashboard</span>
-            </Link>
-          </nav>
+          <BusinessNavigation slug={organisation.slug} />
           <p className="mt-auto hidden px-3 pb-2 text-sm text-muted-foreground lg:block">
             Role <span className="ml-1 text-foreground capitalize">{role.toLowerCase()}</span>
           </p>
@@ -40,13 +34,18 @@ export default async function BusinessLayout({ children, params }: LayoutProps<"
             <div className="sm:hidden">
               <WorkspaceSwitcher {...switcher} iconOnly />
             </div>
+            <div className="sm:hidden">
+              <BusinessNavigation slug={organisation.slug} mobile />
+            </div>
             <span className="truncate font-medium">{organisation.legalName}</span>
             <div className="ml-auto flex shrink-0 items-center gap-2">
               <ThemeToggle />
               <UserButton appearance={{ elements: { avatarBox: "size-11!" } }} />
             </div>
           </header>
-          <main>{children}</main>
+          <main id="business-content" tabIndex={-1} className="scroll-mt-24">
+            {children}
+          </main>
         </div>
       </div>
     </AuthProvider>
