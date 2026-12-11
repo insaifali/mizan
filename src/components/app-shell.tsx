@@ -43,7 +43,7 @@ const navigation = [
   { label: "Dashboard", href: "/dashboard", icon: House },
   { label: "Entries", href: "/entries", icon: List },
   { label: "Tax", href: "/tax", icon: Scale },
-  { label: "Zakat", href: "/zakat", icon: HandCoins, count: 1 },
+  { label: "Zakat", href: "/zakat", icon: HandCoins },
   { label: "Wealth", href: "/wealth", icon: Wallet },
   { label: "Reports", href: "/reports", icon: FileText },
   { label: "Settings", href: "/settings", icon: Settings },
@@ -99,22 +99,14 @@ export function AppShell({
       <>
         <Icon size={18} strokeWidth={1.75} className="shrink-0" />
         <span className={mobile ? "" : sidebarLabel}>{item.label}</span>
-        {!mobile && item.count && (
-          <span
-            className={cn(
-              "ml-auto rounded-full bg-primary px-1.5 text-xs text-primary-foreground",
-              sidebarLabel,
-            )}
-          >
-            {item.count}
-          </span>
-        )}
       </>
     );
     const props = { className: classes, "aria-label": item.label, title: item.label };
     return (
       <div key={item.href} className={cn(mobile && "flex flex-1")}>
-        {["/dashboard", "/entries", "/tax", "/wealth", "/settings"].includes(item.href) ? (
+        {["/dashboard", "/entries", "/tax", "/zakat", "/wealth", "/settings"].includes(
+          item.href,
+        ) ? (
           <Link href={item.href} aria-current={active ? "page" : undefined} {...props}>
             {content}
           </Link>
