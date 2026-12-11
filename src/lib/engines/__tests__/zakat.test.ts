@@ -64,6 +64,7 @@ describe("evaluateHawl", () => {
     const r = evaluateHawl({ ...base, hawlStartDate: null, today: d("2026-01-01"), wealth: "1000000" });
     expect(r.status).toBe("BELOW_NISAB");
     expect(r.hawlStartDate).toBeNull();
+    expect(r.zakatDue.toFixed(2)).toBe("0.00");
   });
 
   it("reaching nisab starts the hawl today", () => {
@@ -80,6 +81,12 @@ describe("evaluateHawl", () => {
     expect(due.status).toBe("DUE");
     expect(due.zakatDue.toFixed(2)).toBe("75000.00");
     expect(due.hawlStartDate?.getTime()).toBe(day354.getTime()); // next hawl starts
+  });
+
+  it("a completed hawl on 2,000,000 at nisab owes 50,000", () => {
+    const due = evaluateHawl({ ...base, today: d("2026-12-31"), wealth: "2000000", nisab: "2000000" });
+    expect(due.status).toBe("DUE");
+    expect(due.zakatDue.toFixed(2)).toBe("50000.00");
   });
 
   it("hawl complete but wealth below nisab → no zakat, reset", () => {

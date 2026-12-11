@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Keep this file small. Add options only when a feature needs them.
+  allowedDevOrigins: ["127.0.0.1"],
 };
 
 export default nextConfig;

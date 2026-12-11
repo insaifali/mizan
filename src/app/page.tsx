@@ -1,4 +1,5 @@
 import { Check, Circle } from "lucide-react";
+import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { calculateAnnualTax } from "@/lib/engines/tax";
 import { formatMoney } from "@/lib/money";
@@ -65,6 +66,14 @@ export default function StarterPage() {
           <div className="bg-panel-raised mt-6 rounded-2xl border p-4">
             <p className="text-muted-foreground text-xs">Engine check · Sri Lanka 2026/27 · income LKR 4,300,000</p>
             <p className="mt-1 text-2xl font-semibold">{formatMoney(sample.totalTax, "LKR")}</p>
+          </div>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href="/sign-in" className="bg-primary text-primary-foreground inline-flex min-h-11 items-center rounded-lg px-4 font-medium">
+              Sign in
+            </Link>
+            <Link href="/sign-up" className="bg-panel-raised inline-flex min-h-11 items-center rounded-lg border px-4 font-medium">
+              Create account
+            </Link>
           </div>
         </section>
       </div>
