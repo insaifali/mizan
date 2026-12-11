@@ -6,6 +6,7 @@ import { HawlSync, ZakatHistory, ZakatPreferences } from "@/components/zakat/zak
 import { HAWL_DAYS, NISAB_GRAMS, ZAKAT_RATE } from "@/lib/engines/zakat";
 import { dateAtUtcMidnight } from "@/lib/entries";
 import { Decimal, d, formatMoney, formatRate, sum, type MoneyInput } from "@/lib/money";
+import { hawlsOverlap } from "@/lib/zakat-page";
 import { getCurrentUser } from "@/server/user";
 import { getAnnualZakat, getOnReceiptZakat, getZakatHistory } from "@/server/zakat-queries";
 
@@ -28,9 +29,11 @@ export default async function ZakatPage() {
   const outstanding = sum(
     records.map((record) => Decimal.max(d(record.amountDue).minus(record.amountPaid), 0)),
   );
+  const activeStart = user.hawlStartDate?.toISOString().slice(0, 10);
   const totalDue =
     result?.hawl.status === "DUE" &&
-    !records.some((record) => record.hawlStart === user.hawlStartDate?.toISOString().slice(0, 10))
+    activeStart &&
+    !records.some((record) => hawlsOverlap(record, { hawlStart: activeStart, hawlEnd: today }))
       ? outstanding.plus(result.hawl.zakatDue)
       : outstanding;
   const changing = result && result.hawl.hawlStartDate?.getTime() !== user.hawlStartDate?.getTime();

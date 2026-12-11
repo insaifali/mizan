@@ -10,7 +10,7 @@ import {
 } from "@/lib/engines/zakat";
 import { dateAtUtcMidnight } from "@/lib/entries";
 import { d, sum } from "@/lib/money";
-import type { ZakatHistoryRow } from "@/lib/zakat-page";
+import { reconcileZakatHistory, type ZakatHistoryRow } from "@/lib/zakat-page";
 import { getCurrentUser } from "./user";
 import { getWealth } from "./wealth-queries";
 
@@ -67,7 +67,7 @@ export async function getZakatHistory(): Promise<ZakatHistoryRow[]> {
   const { id: userId } = await getCurrentUser();
   const records = await prisma.zakatRecord.findMany({
     where: { userId },
-    orderBy: [{ hawlEnd: "desc" }, { id: "desc" }],
+    orderBy: [{ hawlEnd: "desc" }, { createdAt: "desc" }, { id: "desc" }],
     select: {
       id: true,
       hawlStart: true,
@@ -77,14 +77,16 @@ export async function getZakatHistory(): Promise<ZakatHistoryRow[]> {
       paidAt: true,
     },
   });
-  return records.map((record) => ({
-    id: record.id,
-    hawlStart: record.hawlStart.toISOString().slice(0, 10),
-    hawlEnd: record.hawlEnd.toISOString().slice(0, 10),
-    amountDue: record.amountDue.toFixed(2),
-    amountPaid: record.amountPaid.toFixed(2),
-    paidAt: record.paidAt?.toISOString().slice(0, 10) ?? null,
-  }));
+  return reconcileZakatHistory(
+    records.map((record) => ({
+      id: record.id,
+      hawlStart: record.hawlStart.toISOString().slice(0, 10),
+      hawlEnd: record.hawlEnd.toISOString().slice(0, 10),
+      amountDue: record.amountDue.toFixed(2),
+      amountPaid: record.amountPaid.toFixed(2),
+      paidAt: record.paidAt?.toISOString().slice(0, 10) ?? null,
+    })),
+  );
 }
 
 export async function getOnReceiptZakat() {

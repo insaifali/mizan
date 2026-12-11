@@ -6,7 +6,7 @@ import { prisma } from "@/lib/db";
 import { dateAtUtcMidnight } from "@/lib/entries";
 import { d } from "@/lib/money";
 import { zakatPaymentSchema, zakatSettingsSchema } from "@/lib/zakat-page";
-import { getAnnualZakat } from "./zakat-queries";
+import { getAnnualZakat, getZakatHistory } from "./zakat-queries";
 import { getCurrentUser } from "./user";
 
 export async function syncHawl() {
@@ -32,7 +32,11 @@ export async function syncHawl() {
     if (!won.count) return false;
     if (result.hawl.status === "DUE" && user.hawlStartDate) {
       const existing = await tx.zakatRecord.findFirst({
-        where: { userId: user.id, hawlStart: user.hawlStartDate },
+        where: {
+          userId: user.id,
+          hawlStart: { lt: dateAtUtcMidnight(result.today) },
+          hawlEnd: { gt: user.hawlStartDate },
+        },
         select: { id: true },
       });
       if (!existing) {
@@ -62,15 +66,30 @@ export async function saveZakatSettings(input: unknown) {
   if (hawlStartDate && hawlStartDate > new Date().toISOString().slice(0, 10)) {
     return { ok: false, message: "The hawl start date must be today or earlier." } as const;
   }
-  await prisma.user.update({
-    where: { id: user.id },
-    data: {
-      ...settings,
-      ...(hawlStartDate !== undefined
-        ? { hawlStartDate: hawlStartDate ? dateAtUtcMidnight(hawlStartDate) : null }
-        : {}),
-    },
+  const saved = await prisma.$transaction(async (tx) => {
+    // Serialize a manual date correction with the automatic hawl transition.
+    await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${user.id} FOR UPDATE`;
+    const start = hawlStartDate ? dateAtUtcMidnight(hawlStartDate) : null;
+    if (start) {
+      const completed = await tx.zakatRecord.findFirst({
+        where: { userId: user.id, hawlEnd: { gt: start } },
+        orderBy: { hawlEnd: "desc" },
+        select: { hawlEnd: true },
+      });
+      if (completed) return false;
+    }
+    await tx.user.update({
+      where: { id: user.id },
+      data: { ...settings, ...(hawlStartDate !== undefined ? { hawlStartDate: start } : {}) },
+    });
+    return true;
   });
+  if (!saved)
+    return {
+      ok: false,
+      message:
+        "Choose a start date on or after your most recent completed hawl. Its estimate and payments are already in your history.",
+    } as const;
   revalidatePath("/zakat");
   return { ok: true } as const;
 }
@@ -85,10 +104,7 @@ export async function recordZakatPayment(input: unknown) {
     .safeParse(input);
   if (!parsed.success) return { ok: false, message: "Enter a valid payment amount." } as const;
   const { id, payment } = parsed.data;
-  const record = await prisma.zakatRecord.findFirst({
-    where: { id, userId },
-    select: { amountDue: true, amountPaid: true },
-  });
+  const record = (await getZakatHistory()).find((item) => item.id === id);
   if (!record) return { ok: false, message: "This zakat record is unavailable." } as const;
   const due = d(record.amountDue.toString());
   const paid = d(record.amountPaid.toString());
