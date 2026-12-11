@@ -16,6 +16,14 @@ const actions: Record<string, string> = {
   edit_sale: "Sales document edited",
   post_sale: "Sales document posted",
   void_sale: "Sales document voided",
+  create_purchase: "Purchase created",
+  edit_purchase: "Purchase edited",
+  post_purchase: "Purchase posted",
+  void_purchase: "Purchase voided",
+  create_expense: "Expense created",
+  edit_expense: "Expense edited",
+  post_expense: "Expense posted",
+  void_expense: "Expense voided",
 };
 
 const timestamp = new Intl.DateTimeFormat("en-LK", {

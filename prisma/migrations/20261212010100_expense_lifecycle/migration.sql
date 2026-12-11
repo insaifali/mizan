@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE "Expense" ADD COLUMN     "status" "DocStatus" NOT NULL DEFAULT 'DRAFT',
+ADD COLUMN     "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ADD COLUMN     "voidReason" TEXT;

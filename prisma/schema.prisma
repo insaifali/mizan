@@ -467,28 +467,35 @@ model SalesLine {
 }
 
 model PurchaseInvoice {
-  organisation      Organisation   @relation(fields: [organisationId], references: [id], onDelete: Restrict)
-  id                String         @id @default(cuid())
+  organisation      Organisation      @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  id                String            @id @default(cuid())
   organisationId    String
   partyId           String
   supplierInvoiceNo String
-  invoiceDate       DateTime       @db.Date
-  isImport          Boolean        @default(false)
-  customsDeclDate   DateTime?      @db.Date
-  status            DocStatus      @default(DRAFT)
-  isDebitNote       Boolean        @default(false)
+  invoiceDate       DateTime          @db.Date
+  isImport          Boolean           @default(false)
+  customsDeclDate   DateTime?         @db.Date
+  status            DocStatus         @default(DRAFT)
+  isDebitNote       Boolean           @default(false)
+  originalInvoiceId String?
+  originalInvoice   PurchaseInvoice?  @relation("PurchaseDebits", fields: [organisationId, originalInvoiceId], references: [organisationId, id], onDelete: Restrict)
+  debitNotes        PurchaseInvoice[] @relation("PurchaseDebits")
+  updatedAt         DateTime          @default(now()) @updatedAt
+  voidReason        String?
   lines             PurchaseLine[]
-  netTotal          Decimal        @db.Decimal(16, 2)
-  vatTotal          Decimal        @db.Decimal(16, 2)
-  grossTotal        Decimal        @db.Decimal(16, 2)
+  netTotal          Decimal           @db.Decimal(16, 2)
+  vatTotal          Decimal           @db.Decimal(16, 2)
+  grossTotal        Decimal           @db.Decimal(16, 2)
   claimedInPeriodId String? // VAT period where input VAT was claimed
-  party             Party          @relation(fields: [organisationId, partyId], references: [organisationId, id], onDelete: Restrict)
-  claimedInPeriod   TaxPeriod?     @relation(fields: [organisationId, claimedInPeriodId], references: [organisationId, id], onDelete: Restrict)
+  party             Party             @relation(fields: [organisationId, partyId], references: [organisationId, id], onDelete: Restrict)
+  claimedInPeriod   TaxPeriod?        @relation(fields: [organisationId, claimedInPeriodId], references: [organisationId, id], onDelete: Restrict)
 
   @@unique([organisationId, id])
   @@index([organisationId, invoiceDate])
   @@index([organisationId, partyId])
   @@index([organisationId, claimedInPeriodId])
+  @@index([organisationId, originalInvoiceId])
+  @@index([organisationId, partyId, supplierInvoiceNo])
 }
 
 model PurchaseLine {
@@ -496,6 +503,7 @@ model PurchaseLine {
   organisationId String
   id             String          @id @default(cuid())
   invoiceId      String
+  position       Int             @default(0)
   description    String
   net            Decimal         @db.Decimal(16, 2)
   vat            Decimal         @db.Decimal(16, 2)
@@ -518,6 +526,10 @@ model Expense {
   amount         Decimal       @db.Decimal(16, 2)
   deductibility  Deductibility @default(FULL)
   deductiblePct  Decimal?      @db.Decimal(5, 2)
+
+  status     DocStatus @default(DRAFT)
+  voidReason String?
+  updatedAt  DateTime  @default(now()) @updatedAt
 
   @@index([organisationId, date])
 }
