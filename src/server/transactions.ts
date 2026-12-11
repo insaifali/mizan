@@ -49,6 +49,7 @@ export async function saveEntry(input: unknown, entryId?: unknown) {
   }
 
   revalidatePath("/entries");
+  revalidatePath("/dashboard");
   return { ok: true } as const;
 }
 
@@ -61,5 +62,6 @@ export async function deleteEntry(input: unknown) {
   if (result.count === 0) return unavailableEntry;
 
   revalidatePath("/entries");
+  revalidatePath("/dashboard");
   return { ok: true } as const;
 }

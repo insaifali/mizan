@@ -8,7 +8,6 @@ import {
   ArrowUpRight,
   ChevronLeft,
   ChevronRight,
-  CircleHelp,
   Scale,
   Wallet,
 } from "lucide-react";
@@ -16,18 +15,24 @@ import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recha
 import { AddEntryButton } from "@/components/entries/entry-buttons";
 import { Button } from "@/components/ui/button";
 import { NisabGauge } from "./gauge";
-import { defaultMonth, months, sampleEntries } from "./sample-data";
+import type { DashboardData } from "@/lib/dashboard";
+import { dateAtUtcMidnight } from "@/lib/entries";
+import { d, formatRate } from "@/lib/money";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { TAX_PROFILES_PATH } from "@/lib/tax-profiles";
 
-export function DashboardPreview({ name, month }: { name?: string; month?: string }) {
+export function Dashboard({ data }: { data: DashboardData }) {
   const router = useRouter();
-  const monthIndex = months.findIndex((item) => item.month === (month ?? defaultMonth));
-  const selectedIndex =
-    monthIndex < 0 ? months.findIndex((item) => item.month === defaultMonth) : monthIndex;
+  const { name, months, selectedIndex, entries, currency, locale, tax, zakat } = data;
   const selected = months[selectedIndex];
-  const entries = sampleEntries.filter((entry) => entry.month === selected.month);
+  const money = (amount: string) => formatMoney(amount, currency, locale);
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
+  const chart = months.map((month) => ({
+    month: month.label,
+    income: month.income === null ? null : d(month.income).toNumber(),
+    expenses: month.expenses === null ? null : d(month.expenses).toNumber(),
+  }));
   const monthStrip = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -39,35 +44,38 @@ export function DashboardPreview({ name, month }: { name?: string; month?: strin
   }, [selectedIndex]);
 
   function selectMonth(index: number) {
-    router.replace(`/dashboard?month=${months[index].month}`, { scroll: false });
+    router.replace(`/dashboard?month=${months[index].id}`, { scroll: false });
   }
 
   const stats = [
     {
       label: "Income",
       value: selected.income,
-      color: "text-primary",
       icon: ArrowDownLeft,
-      history: "0,21 10,18 20,20 30,13 40,14 50,7 60,5",
+      color: "text-primary",
+      caption: `${money(data.incomeToDate)} year to date`,
     },
     {
       label: "Expenses",
       value: selected.expenses,
-      color: "text-danger",
       icon: ArrowUpRight,
-      history: "0,19 10,15 20,18 30,10 40,13 50,7 60,9",
+      color: "text-danger",
+      caption: `${money(data.expensesToDate)} year to date`,
     },
     {
-      label: "Tax estimate",
-      value: "246960",
+      label: "Projected tax",
+      value: tax?.estimate ?? null,
       icon: Scale,
-      history: "0,22 10,20 20,18 30,14 40,12 50,10 60,6",
+      caption: tax ? tax.profile : "Choose an active tax profile",
     },
     {
-      label: "Tax set aside",
-      value: "170000",
+      label: "Tax paid",
+      value: tax?.paid ?? null,
       icon: Wallet,
-      history: "0,22 10,19 20,19 30,13 40,12 50,7 60,7",
+      caption:
+        tax?.coverage != null
+          ? `${formatRate(tax.coverage)} of projected tax covered`
+          : "Tax year to date",
     },
   ];
 
@@ -75,12 +83,15 @@ export function DashboardPreview({ name, month }: { name?: string; month?: strin
     <div className="space-y-3 pt-5 sm:px-1 lg:px-2">
       <header className="flex flex-wrap items-end justify-between gap-4 pb-2">
         <div>
-          <p className="text-xs text-muted-foreground">YA 2026/27 · Sri Lanka · LKR</p>
+          <p className="text-xs text-muted-foreground">
+            {tax ? "YA" : "Calendar year"} {data.yearLabel} · {currency}
+          </p>
           <h1 className="mt-1 text-4xl leading-tight font-medium tracking-tight">
             {name ? `Welcome, ${name}` : "Your dashboard"}
           </h1>
-          <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
-            <CircleHelp size={15} strokeWidth={1.75} /> Sample data for your tax and zakat desk
+          <p className="mt-1 text-sm text-muted-foreground">
+            {selected.label} activity · {date.format(dateAtUtcMidnight(selected.start))} –{" "}
+            {date.format(dateAtUtcMidnight(selected.end))}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -103,7 +114,11 @@ export function DashboardPreview({ name, month }: { name?: string; month?: strin
               <h2 id="cash-flow-heading" className="text-lg font-medium">
                 Income vs expenses
               </h2>
-              <p className="text-xs text-muted-foreground">Monthly activity for the tax year</p>
+              <p className="text-xs text-muted-foreground">
+                {tax
+                  ? "Monthly activity for the tax year"
+                  : "Monthly activity for the calendar year"}
+              </p>
             </div>
             <div className="flex gap-3 text-xs text-muted-foreground">
               <span className="flex items-center gap-1.5">
@@ -116,7 +131,7 @@ export function DashboardPreview({ name, month }: { name?: string; month?: strin
           </header>
           <div className="h-52 min-w-0 flex-1 basis-52 px-3 pt-2 sm:px-4">
             <ResponsiveContainer width="100%" height="100%" minHeight={190}>
-              <BarChart data={months} margin={{ top: 12, bottom: 2, left: 1, right: 1 }} barGap={3}>
+              <BarChart data={chart} margin={{ top: 12, bottom: 2, left: 1, right: 1 }} barGap={3}>
                 <XAxis
                   dataKey="month"
                   tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
@@ -124,7 +139,7 @@ export function DashboardPreview({ name, month }: { name?: string; month?: strin
                   axisLine={{ stroke: "var(--border)" }}
                   interval={0}
                 />
-                <YAxis hide domain={[0, 600000]} />
+                <YAxis hide domain={[0, "auto"]} />
                 <Tooltip
                   cursor={{ fill: "var(--panel-raised)" }}
                   contentStyle={{
@@ -136,7 +151,7 @@ export function DashboardPreview({ name, month }: { name?: string; month?: strin
                   }}
                   labelStyle={{ color: "var(--foreground)" }}
                   itemStyle={{ color: "var(--foreground)" }}
-                  formatter={(value) => (value == null ? "" : formatMoney(String(value), "LKR"))}
+                  formatter={(value) => (value == null ? "" : money(String(value)))}
                 />
                 <Bar
                   name="Income"
@@ -175,7 +190,7 @@ export function DashboardPreview({ name, month }: { name?: string; month?: strin
             >
               {months.map((item, index) => (
                 <button
-                  key={item.month}
+                  key={item.id}
                   type="button"
                   aria-pressed={selectedIndex === index}
                   className={cn(
@@ -186,7 +201,7 @@ export function DashboardPreview({ name, month }: { name?: string; month?: strin
                   )}
                   onClick={() => selectMonth(index)}
                 >
-                  {item.month}
+                  {item.label}
                 </button>
               ))}
             </div>
@@ -206,36 +221,37 @@ export function DashboardPreview({ name, month }: { name?: string; month?: strin
             </Button>
           </div>
         </section>
-        <NisabGauge />
+        <NisabGauge data={zakat} currency={currency} locale={locale} />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Summary">
-        {stats.map(({ label, value, color, icon: Icon, history }, index) => (
-          <section key={label} className="panel relative min-w-0 overflow-hidden p-4">
+        {stats.map(({ label, value, color, icon: Icon, caption }) => (
+          <section key={label} className="panel min-w-0 p-4">
             <h2 className="flex items-center gap-2 text-sm text-muted-foreground">
               <Icon size={16} strokeWidth={1.75} className={color} />
               {label}
             </h2>
-            <p className="mt-2 text-2xl leading-tight font-semibold tracking-tight">
-              {value === null ? "—" : formatMoney(String(value), "LKR")}
+            <p className="mt-2 text-2xl leading-tight font-semibold tracking-tight wrap-anywhere">
+              {value === null ? "—" : money(value)}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {index < 2 ? selected.month : "Tax year to date"}
-            </p>
-            {value !== null && (
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 60 25"
-                className="absolute right-3 bottom-2 w-12 text-muted-foreground/60"
+            <p className="mt-1 text-xs text-muted-foreground">{caption}</p>
+            {label === "Projected tax" && /^https?:\/\//i.test(tax?.sourceUrl ?? "") && (
+              <a
+                href={tax?.sourceUrl ?? undefined}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-11 items-center text-xs text-muted-foreground underline underline-offset-4"
               >
-                <polyline
-                  points={history}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                />
-              </svg>
+                Profile source
+              </a>
+            )}
+            {label === "Tax paid" && tax?.coverage != null && (
+              <progress
+                max={100}
+                value={Math.min(100, d(tax.coverage).times(100).toNumber())}
+                aria-label="Projected tax covered"
+                className="mt-2 h-2 w-full overflow-hidden rounded-full [&::-moz-progress-bar]:bg-gold [&::-webkit-progress-bar]:bg-panel-raised [&::-webkit-progress-value]:bg-gold"
+              />
             )}
           </section>
         ))}
@@ -250,7 +266,12 @@ export function DashboardPreview({ name, month }: { name?: string; month?: strin
           <h2 id="recent-entries-heading" className="text-lg font-medium">
             Recent entries
           </h2>
-          <span className="text-xs text-muted-foreground">{selected.month} · sample</span>
+          <Link
+            href={`/entries?from=${selected.start}&to=${selected.end}`}
+            className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline underline-offset-4"
+          >
+            View {selected.label} entries
+          </Link>
         </header>
         {entries.length ? (
           <table className="block w-full text-sm sm:table">
@@ -277,21 +298,21 @@ export function DashboardPreview({ name, month }: { name?: string; month?: strin
                   id={`entry-${entry.id}`}
                   className="grid scroll-mt-4 grid-cols-[minmax(0,1fr)_auto] border-t px-4 py-2 target:bg-primary/10 hover:bg-panel-raised sm:table-row sm:px-0 sm:py-0"
                 >
-                  <td className="font-medium sm:h-12 sm:px-5">{entry.title}</td>
+                  <td className="font-medium sm:h-12 sm:px-5">{entry.note || entry.category}</td>
                   <td className="col-start-1 row-start-2 text-xs text-muted-foreground sm:text-sm">
                     {entry.category}
                   </td>
                   <td className="col-start-2 row-start-2 text-right text-xs text-muted-foreground sm:text-left sm:text-sm">
-                    {entry.date}
+                    {date.format(dateAtUtcMidnight(entry.date))}
                   </td>
                   <td
                     className={cn(
                       "col-start-2 row-start-1 text-right font-medium sm:px-5",
-                      entry.type === "expense" && "text-danger",
+                      entry.type === "EXPENSE" && "text-danger",
                     )}
                   >
-                    {entry.type === "expense" ? "−" : "+"}
-                    {formatMoney(entry.amount, "LKR")}
+                    {entry.type === "EXPENSE" ? "−" : "+"}
+                    {money(entry.amount)}
                   </td>
                 </tr>
               ))}
@@ -299,7 +320,7 @@ export function DashboardPreview({ name, month }: { name?: string; month?: strin
           </table>
         ) : (
           <p className="border-t px-5 py-6 text-sm text-muted-foreground">
-            No sample entries for {selected.month}.
+            No entries recorded for {selected.label}.
           </p>
         )}
       </section>

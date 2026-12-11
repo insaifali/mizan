@@ -55,6 +55,7 @@ export async function syncHawl() {
     return true;
   });
   revalidatePath("/zakat");
+  revalidatePath("/dashboard");
   return updated;
 }
 
@@ -91,6 +92,7 @@ export async function saveZakatSettings(input: unknown) {
         "Choose a start date on or after your most recent completed hawl. Its estimate and payments are already in your history.",
     } as const;
   revalidatePath("/zakat");
+  revalidatePath("/dashboard");
   return { ok: true } as const;
 }
 
@@ -127,5 +129,6 @@ export async function recordZakatPayment(input: unknown) {
       message: "The balance changed. Reload and check the latest payment before retrying.",
     } as const;
   revalidatePath("/zakat");
+  revalidatePath("/dashboard");
   return { ok: true } as const;
 }

@@ -54,6 +54,7 @@ export async function saveTaxProfile(input: unknown, profileId?: unknown) {
 
   if (!savedId) return unavailable;
   revalidatePath(TAX_PROFILES_PATH);
+  revalidatePath("/dashboard");
   revalidatePath(`${TAX_PROFILES_PATH}/${savedId}`);
   return { ok: true, id: savedId } as const;
 }
@@ -75,6 +76,7 @@ export async function activateTaxProfile(input: unknown) {
 
   if (!selected) return unavailable;
   revalidatePath(TAX_PROFILES_PATH);
+  revalidatePath("/dashboard");
   return { ok: true } as const;
 }
 
@@ -86,5 +88,6 @@ export async function deleteTaxProfile(input: unknown) {
   const result = await prisma.taxProfile.deleteMany({ where: { id: id.data, ownerId: user.id } });
   if (!result.count) return unavailable;
   revalidatePath(TAX_PROFILES_PATH);
+  revalidatePath("/dashboard");
   return { ok: true } as const;
 }

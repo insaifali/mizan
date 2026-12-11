@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { DashboardPreview } from "@/components/dashboard/dashboard-preview";
-import { getCurrentUser } from "@/server/user";
+import { Dashboard } from "@/components/dashboard/dashboard";
+import { getDashboard } from "@/server/dashboard";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -9,11 +9,7 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<{ month?: string | string[] }>;
 }) {
-  const [user, { month }] = await Promise.all([getCurrentUser(), searchParams]);
-  return (
-    <DashboardPreview
-      name={user.name?.split(/\s+/)[0]}
-      month={typeof month === "string" ? month : undefined}
-    />
-  );
+  const { month } = await searchParams;
+  const dashboard = await getDashboard(typeof month === "string" ? month : undefined);
+  return <Dashboard data={dashboard} />;
 }

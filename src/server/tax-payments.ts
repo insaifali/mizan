@@ -34,6 +34,7 @@ export async function saveTaxPayment(input: unknown, paymentId?: unknown) {
   }
 
   revalidatePath("/tax");
+  revalidatePath("/dashboard");
   return { ok: true } as const;
 }
 
@@ -45,5 +46,6 @@ export async function deleteTaxPayment(input: unknown) {
   const result = await prisma.taxPayment.deleteMany({ where: { id: id.data, userId: user.id } });
   if (!result.count) return unavailable;
   revalidatePath("/tax");
+  revalidatePath("/dashboard");
   return { ok: true } as const;
 }

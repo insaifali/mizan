@@ -232,15 +232,17 @@ export function AppShell({
                   className="relative rounded-full bg-panel-raised"
                 >
                   <Bell />
-                  <span className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-primary text-[10px] text-primary-foreground">
-                    1
-                  </span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-64">
                 <DropdownMenuLabel>Notifications</DropdownMenuLabel>
                 <p className="px-2 py-2 text-sm text-muted-foreground">
-                  Sample reminder: Your hawl is in progress.
+                  <Link
+                    className="inline-flex min-h-11 items-center underline underline-offset-4"
+                    href="/zakat"
+                  >
+                    View hawl and payment status
+                  </Link>
                 </p>
               </DropdownMenuContent>
             </DropdownMenu>

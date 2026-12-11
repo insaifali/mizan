@@ -36,6 +36,7 @@ export async function saveAsset(input: unknown, assetId?: unknown) {
     if (!updated.count) return unavailable;
   }
   revalidatePath("/wealth");
+  revalidatePath("/dashboard");
   return { ok: true } as const;
 }
 
@@ -56,6 +57,7 @@ export async function saveLiability(input: unknown, liabilityId?: unknown) {
     if (!updated.count) return unavailable;
   }
   revalidatePath("/wealth");
+  revalidatePath("/dashboard");
   return { ok: true } as const;
 }
 
@@ -70,6 +72,7 @@ export async function deleteWealthRecord(input: unknown) {
       : await prisma.liability.deleteMany({ where });
   if (!deleted.count) return unavailable;
   revalidatePath("/wealth");
+  revalidatePath("/dashboard");
   return { ok: true } as const;
 }
 
@@ -105,5 +108,6 @@ export async function saveMetalPrices(input: unknown) {
     }
   });
   revalidatePath("/wealth");
+  revalidatePath("/dashboard");
   return { ok: true } as const;
 }
