@@ -1,83 +1,130 @@
-# Mizan — Tax & Zakat Tracker (starter)
+<div align="center">
 
-Personal income tax and zakat tracker built with Next.js 16, React 19, TypeScript, Tailwind CSS v4,
-shadcn/ui, Prisma 7 + PostgreSQL (Neon) and Clerk.
+# Mizan
 
-- **SYSTEM.md** — the full system explained: what it does, how it works, the maths, the design.
-- **CLAUDE.md** — rules Claude follows in this repo.
-- **docs/PROMPTS.md** — the kickoff prompt and one prompt per build phase.
-- **docs/design-reference.png** — the visual reference for the UI.
+**Personal income tax and zakat tracker**
 
----
+Record income and expenses, estimate your annual tax, and track zakat on your wealth.
 
-## Start here (beginner, step by step)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
+![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=000)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=fff)
+![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=fff)
+![Prisma 7](https://img.shields.io/badge/Prisma-7-2D3748?logo=prisma)
 
-### 1. Install the tools (one time)
-| Tool | Where | Check it worked |
-|---|---|---|
-| Node.js **24 LTS** | nodejs.org → "LTS" | `node -v` shows v24.x |
-| Git | git-scm.com | `git -v` |
-| VS Code + Claude extension | code.visualstudio.com | — |
-| GitHub account | github.com | Sign in inside VS Code (Accounts icon, bottom left) |
+[Features](#features) · [Screenshots](#screenshots) · [Getting started](#getting-started) · [Testing](#testing)
 
-### 2. Open the project
-1. Unzip this folder somewhere simple, e.g. `Documents/mizan`.
-2. VS Code → **File → Open Folder…** → choose the `mizan` folder.
-3. When VS Code asks to install **recommended extensions**, click **Install**.
-4. Open a terminal: **Ctrl + `** (the key under Esc).
+</div>
 
-### 3. Install and run
+## Features
+
+- **Dashboard** shows monthly and yearly activity, plus tax and zakat status.
+- **Entries** lets you log income and expenses, mark income as taxable, and search or filter your records.
+- **Tax** estimates liability on income to date and for the full year. View the bracket breakdown, try an expected annual income, and record tax already paid.
+- **Tax profiles** let you use a Sri Lanka preset for YA 2025/26 or 2026/27, duplicate a preset, or create your own with a currency, tax-year start, relief, and brackets.
+- **Wealth** tracks cash, bank balances, investments, gold by karat, silver by purity, and liabilities. You enter the metal prices used in the estimate.
+- **Zakat** tracks the gold or silver nisab, hawl progress, and outstanding amounts and payments. You can choose annual wealth or an on-receipt income estimate.
+- **Reports** exports entries to CSV and opens a printable yearly tax summary you can save as PDF.
+- **Help** explains how the pages connect and answers common questions about tax projections, 22k gold, and zakat payments. It’s available in the sidebar and from the book icon on mobile.
+
+## Screenshots
+
+These screenshots use a demo account with sample data.
+
+![Mizan dashboard with monthly income and expense bars, zakat gauge, and tax set-aside progress](docs/screenshots/dashboard.png)
+
+| Tax                                                                                                                                  | Zakat                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| [![Tax page with the annual projection, bracket breakdown, and set-aside gauge](docs/screenshots/tax.png)](docs/screenshots/tax.png) | [![Zakat page with hawl progress, nisab gauge, and zakatable wealth breakdown](docs/screenshots/zakat.png)](docs/screenshots/zakat.png) |
+
+| Entries                                                                                                                   | Wealth                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| [![Entries page with filters and income and expense records](docs/screenshots/entries.png)](docs/screenshots/entries.png) | [![Wealth page with cash, bank balances, 22k gold, and metal quotes](docs/screenshots/wealth.png)](docs/screenshots/wealth.png) |
+
+[![Help page with a list of topics and an expanded answer about Entries and Wealth](docs/screenshots/help.png)](docs/screenshots/help.png)
+
+## Getting started
+
+You’ll need Git, Node.js 24 LTS (minimum 22.18), a PostgreSQL database such as Neon, and a Clerk application for sign-in.
+
+### 1. Clone and install
+
 ```bash
-npm install
+git clone https://github.com/insaifali/mizan.git
+cd mizan
+npm ci
+```
+
+### 2. Configure your environment
+
+```bash
+# macOS or Linux
+cp .env.example .env.local
+```
+
+On Windows PowerShell, use `Copy-Item .env.example .env.local`.
+
+| Variable                            | Value                                                     |
+| ----------------------------------- | --------------------------------------------------------- |
+| `DATABASE_URL`                      | Pooled PostgreSQL connection string from Neon **Connect** |
+| `DIRECT_URL`                        | Direct PostgreSQL connection string for migrations        |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Publishable key from your Clerk application               |
+| `CLERK_SECRET_KEY`                  | Secret key from the same Clerk application                |
+| `NEXT_PUBLIC_CLERK_SIGN_IN_URL`     | `/sign-in`                                                |
+| `NEXT_PUBLIC_CLERK_SIGN_UP_URL`     | `/sign-up`                                                |
+| `NEXT_PUBLIC_APP_URL`               | `http://localhost:3000` for local development             |
+
+Keep `.env.local` out of Git. Restart the dev server after changing it.
+
+### 3. Set up the database and run Mizan
+
+```bash
+npm run db:migrate
+npm run db:seed
 npm run dev
 ```
-Open **http://localhost:3000**. You should see **"Setup is running"** and **LKR 420,000.00**.
-Press **Ctrl + C** in the terminal to stop the server.
+
+Open [localhost:3000](http://localhost:3000), create an account, and choose your active tax profile under **Settings → Tax profiles**.
+
+## How the estimates work
+
+**Income tax.** Mizan uses the dates and brackets from your active profile. It takes recorded taxable income, subtracts personal relief down to a minimum of zero, and taxes each bracket’s share at its own rate. It projects annual income from your pace so far. Enter **Expected annual income** to preview a different full-year amount without changing your recorded entries.
+
+**Annual wealth zakat.** Mizan separately tracks balances you enter in Wealth. It totals included assets, adjusts metal values for purity, and subtracts liabilities marked due within a year. Nisab is the value of 85 g of pure gold or 595 g of pure silver using your saved price. When the 354-day hawl qualifies under your chosen rule, Mizan estimates 2.5% of net zakatable wealth. The **On receipt** method instead estimates 2.5% on each recorded income entry.
+
+## Tech stack
+
+| Area                    | Technology                                               |
+| ----------------------- | -------------------------------------------------------- |
+| Framework               | Next.js 16 App Router, React 19, TypeScript              |
+| Interface               | Tailwind CSS 4, shadcn/ui, Lucide, Recharts, next-themes |
+| Data and authentication | PostgreSQL, Prisma 7, Clerk                              |
+| Forms and calculations  | React Hook Form, Zod, decimal.js                         |
+| Checks                  | Vitest, ESLint, Prettier                                 |
+
+## Project structure
+
+| Path               | What’s inside                                           |
+| ------------------ | ------------------------------------------------------- |
+| `src/app/(app)/`   | Signed-in pages, including the in-app Help guide        |
+| `src/components/`  | Shared UI and feature components                        |
+| `src/server/`      | Server actions and queries scoped to the signed-in user |
+| `src/lib/engines/` | Tax and zakat calculations and their tests              |
+| `prisma/`          | Database schema, migrations, and seed data              |
+| `docs/`            | Screenshots, design reference, and build prompts        |
+
+## Testing
 
 ```bash
-npm test          # the tax & zakat engine tests — all should pass
+npm test
+npm run typecheck
+npm run lint
+npm run build
+npm start
 ```
 
-### 4. Put it on GitHub
-1. Click the **Source Control** icon on the left → **Publish to GitHub** → choose **private**.
-2. Check that **`.env.local` is NOT** in the list of files (it holds your secrets and is ignored on purpose).
-
-### 5. Start building with Claude
-Open Claude in VS Code, paste the **Kickoff prompt** from `docs/PROMPTS.md`, and follow along.
-After each phase: test, commit (Source Control → message → Commit → Sync), then type `next phase`.
-
-### 6. Accounts you'll need (Claude will tell you when)
-- **Neon** (neon.tech, free) — database. Phase 1. Copy the *pooled* and *direct* connection strings
-  into `DATABASE_URL` and `DIRECT_URL` in `.env.local`.
-- **Clerk** (clerk.com, free) — sign-in. Phase 3. Copy the two API keys into `.env.local`.
-
-After editing `.env.local`, always restart `npm run dev`.
-
----
-
-## Scripts
-| Command | What it does |
-|---|---|
-| `npm run dev` | Start the app at localhost:3000 |
-| `npm test` | Run the tax & zakat engine tests |
-| `npm run typecheck` / `npm run lint` | Check code for errors |
-| `npm run build` then `npm start` | Production build, run locally |
-| `npm run db:migrate -- --name <change>` | Apply database schema changes |
-| `npm run db:seed` | Load preset tax profiles and categories |
-| `npm run db:studio` | Open a visual database browser |
-| `npm run upgrade:latest` | Update all packages to their newest versions (keeps Prisma on v7) |
-
-## Versions (pinned on 11 Dec 2026)
-| Package | Version | Note |
-|---|---|---|
-| next / eslint-config-next | 16.5 | A Next.js security release is scheduled for **15 Dec 2026** — run `npm run upgrade:latest` after that date. |
-| react / react-dom | 19.2 | |
-| prisma / @prisma/client / @prisma/adapter-pg | 7.10 | Prisma 8 is a ground-up rewrite with a different API; this project stays on Prisma 7 (fully supported). |
-| @clerk/nextjs | 7.10 | Uses `src/proxy.ts` (Next.js 16 naming). |
-| tailwindcss / @tailwindcss/postcss | 4.3 | CSS-first config in `src/app/globals.css`. |
-| zod | 4.6 | |
-| vitest | 5.1 | |
-| others | latest at install | `npm run upgrade:latest` moves them to the newest release. |
+The tests cover progressive tax, projections, metal purity, nisab, and hawl rules. For browser checks and deployment setup, see the [system guide](SYSTEM.md#10-testing-before-hosting).
 
 ## Disclaimer
-Mizan gives estimates for planning. It is not tax, legal or religious advice.
+
+Mizan provides estimates for personal planning. Confirm tax figures with your tax authority or a qualified accountant, and zakat figures with a qualified scholar.
