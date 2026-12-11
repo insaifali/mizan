@@ -111,7 +111,7 @@ Open [localhost:3000](http://localhost:3000), create an account, and choose your
 | `src/server/`      | Server actions and queries scoped to the signed-in user |
 | `src/lib/engines/` | Tax and zakat calculations and their tests              |
 | `prisma/`          | Database schema, migrations, and seed data              |
-| `docs/`            | Screenshots, design reference, and build prompts        |
+| `docs/`            | Screenshots and design reference                        |
 
 ## Testing
 
@@ -123,7 +123,7 @@ npm run build
 npm start
 ```
 
-The tests cover progressive tax, projections, metal purity, nisab, and hawl rules. For browser checks and deployment setup, see the [system guide](SYSTEM.md#10-testing-before-hosting).
+The tests cover progressive tax, projections, metal purity, nisab, and hawl rules. Before deploying, sign in with a test account, add an entry, check the Tax and Zakat pages, and open an exported CSV.
 
 ## Disclaimer
 

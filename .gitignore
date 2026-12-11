@@ -25,3 +25,9 @@ next-env.d.ts
 *.pem
 npm-debug.log*
 .vercel
+
+# local development guides
+/AGENTS.md
+/CLAUDE.md
+/SYSTEM.md
+/docs/PROMPTS.md
