@@ -72,6 +72,7 @@ model User {
   liabilities   Liability[]
   zakatRecords  ZakatRecord[]
   taxPayments   TaxPayment[]
+  metalPrices   MetalPrice[]
   categories    Category[]
   ownProfiles   TaxProfile[]  @relation("OwnedProfiles")
   createdAt     DateTime      @default(now())
@@ -183,13 +184,15 @@ model Liability {
 /// Price of PURE (24k / .999) metal per gram, per day and currency.
 model MetalPrice {
   id           String   @id @default(cuid())
+  userId       String? // Older prices were shared and have no recorded owner.
+  user         User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
   date         DateTime @db.Date
   metal        Metal
   currency     String
   pricePerGram Decimal  @db.Decimal(14, 2)
   source       String // "manual" or the API name
 
-  @@unique([date, metal, currency])
+  @@unique([userId, currency, metal, date])
 }
 
 model ZakatRecord {
