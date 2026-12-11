@@ -180,6 +180,19 @@ export function monthlySetAside(
   range: TaxYearRange,
   asOf: Date,
 ): Decimal {
-  const outstanding = Decimal.max(new Decimal(projectedTax).minus(alreadyPaid), ZERO);
+  const outstanding = taxOutstanding(projectedTax, alreadyPaid);
   return roundMoney(outstanding.div(monthsRemaining(range, asOf)));
+}
+
+/** How much of an estimate is covered by payments recorded so far. */
+export function taxFundingProgress(projectedTax: MoneyInput, alreadyPaid: MoneyInput) {
+  const projected = new Decimal(projectedTax);
+  return {
+    remaining: taxOutstanding(projected, alreadyPaid),
+    coveredFraction: projected.gt(0) ? new Decimal(alreadyPaid).div(projected) : null,
+  };
+}
+
+function taxOutstanding(projectedTax: MoneyInput, alreadyPaid: MoneyInput) {
+  return Decimal.max(new Decimal(projectedTax).minus(alreadyPaid), ZERO);
 }

@@ -8,6 +8,7 @@ import {
   monthlySetAside,
   monthsRemaining,
   projectAnnualIncome,
+  taxFundingProgress,
   type TaxRules,
 } from "../tax";
 
@@ -106,5 +107,25 @@ describe("tax year helpers", () => {
     expect(monthsRemaining(r, d("2026-12-11"))).toBe(4); // Dec, Jan, Feb, Mar
     expect(monthlySetAside("420000", "100000", r, d("2026-12-11")).toFixed(2)).toBe("80000.00");
     expect(monthlySetAside("100", "500", r, d("2026-12-11")).toFixed(2)).toBe("0.00");
+  });
+});
+
+describe("taxFundingProgress", () => {
+  it("computes exact coverage and outstanding tax", () => {
+    const progress = taxFundingProgress("420000.00", "105000.00");
+    expect(progress.coveredFraction?.toString()).toBe("0.25");
+    expect(progress.remaining.toFixed(2)).toBe("315000.00");
+  });
+
+  it("keeps remaining tax at zero if payments exceed the estimate", () => {
+    const progress = taxFundingProgress("100.00", "125.00");
+    expect(progress.coveredFraction?.toString()).toBe("1.25");
+    expect(progress.remaining.isZero()).toBe(true);
+  });
+
+  it("leaves coverage undefined for a zero estimate", () => {
+    const progress = taxFundingProgress("0", "10");
+    expect(progress.coveredFraction).toBeNull();
+    expect(progress.remaining.isZero()).toBe(true);
   });
 });

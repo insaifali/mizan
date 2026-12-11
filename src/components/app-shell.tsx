@@ -114,7 +114,7 @@ export function AppShell({
     const props = { className: classes, "aria-label": item.label, title: item.label };
     return (
       <div key={item.href} className={cn(mobile && "flex flex-1")}>
-        {["/dashboard", "/entries", "/settings"].includes(item.href) ? (
+        {["/dashboard", "/entries", "/tax", "/settings"].includes(item.href) ? (
           <Link href={item.href} aria-current={active ? "page" : undefined} {...props}>
             {content}
           </Link>
