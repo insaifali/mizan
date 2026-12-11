@@ -18,7 +18,6 @@ import {
   Settings,
   Wallet,
 } from "lucide-react";
-import { toast } from "sonner";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -104,22 +103,9 @@ export function AppShell({
     const props = { className: classes, "aria-label": item.label, title: item.label };
     return (
       <div key={item.href} className={cn(mobile && "flex flex-1")}>
-        {["/dashboard", "/entries", "/tax", "/zakat", "/wealth", "/reports", "/settings"].includes(
-          item.href,
-        ) ? (
-          <Link href={item.href} aria-current={active ? "page" : undefined} {...props}>
-            {content}
-          </Link>
-        ) : (
-          <button
-            type="button"
-            {...props}
-            className={cn(classes, "w-full")}
-            onClick={() => toast.info(`${item.label} is coming in a later phase.`)}
-          >
-            {content}
-          </button>
-        )}
+        <Link href={item.href} aria-current={active ? "page" : undefined} {...props}>
+          {content}
+        </Link>
       </div>
     );
   }
@@ -131,19 +117,23 @@ export function AppShell({
         !collapsed && "lg:grid-cols-[232px_minmax(0,1fr)]",
       )}
     >
+      <a
+        href="#app-content"
+        data-report-chrome
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-3 focus:font-medium focus:text-primary-foreground"
+      >
+        Skip to main content
+      </a>
       <aside
         data-report-chrome
         className="panel sticky top-3 hidden min-h-[calc(100dvh-3rem)] flex-col gap-5 p-2 sm:flex"
       >
         <div className="flex items-center justify-center gap-2 p-1">
-          <Link
-            href="/dashboard"
-            className="flex min-w-0 items-center gap-2.5"
-            aria-label="Mizan dashboard"
-          >
+          <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5">
             <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-gold text-gold-foreground">
               <Scale size={20} strokeWidth={1.75} />
             </span>
+            <span className={cn("sr-only", !collapsed && "lg:hidden")}>Mizan dashboard</span>
             <span className={sidebarLabel}>
               <span className="block text-lg leading-tight font-medium">Mizan</span>
               <span className="block truncate text-xs text-muted-foreground">
@@ -213,12 +203,15 @@ export function AppShell({
             <Button
               variant="outline"
               className="size-11 rounded-full bg-panel-raised sm:w-auto lg:w-64 lg:justify-start"
-              aria-label="Search entries"
+              aria-keyshortcuts="Meta+K Control+K"
               onClick={() => setSearchOpen(true)}
             >
               <Search />
-              <span className="hidden text-muted-foreground lg:inline">Search entries…</span>
-              <kbd className="ml-auto hidden rounded border px-1.5 text-xs text-muted-foreground lg:inline">
+              <span className="sr-only text-muted-foreground lg:not-sr-only">Search entries</span>
+              <kbd
+                aria-hidden="true"
+                className="ml-auto hidden rounded border px-1.5 text-xs text-muted-foreground lg:inline"
+              >
                 ⌘K
               </kbd>
             </Button>
@@ -252,7 +245,9 @@ export function AppShell({
             <div className="shrink-0 sm:hidden">{accountMenu}</div>
           </div>
         </header>
-        <main>{children}</main>
+        <main id="app-content" tabIndex={-1}>
+          {children}
+        </main>
       </div>
 
       <nav

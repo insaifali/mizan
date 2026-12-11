@@ -62,7 +62,7 @@ export function ProfileActions({
           variant="outline"
           disabled={busy}
           onClick={() => apply("activate")}
-          aria-label={`Set ${name} as active`}
+          aria-label={`Set active profile ${name}`}
         >
           <Check /> Set active
         </Button>

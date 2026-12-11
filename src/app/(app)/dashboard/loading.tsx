@@ -3,6 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function DashboardLoading() {
   return (
     <div role="status" aria-label="Loading dashboard" className="space-y-3 pt-5 sm:px-1 lg:px-2">
+      <h1 className="sr-only">Dashboard</h1>
       <div className="space-y-2 pb-2">
         <Skeleton className="h-4 w-40" />
         <Skeleton className="h-10 w-52" />

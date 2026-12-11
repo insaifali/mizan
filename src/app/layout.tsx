@@ -1,11 +1,15 @@
-import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata, Viewport } from "next";
-import { Outfit } from "next/font/google";
+import localFont from "next/font/local";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 
-const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit", display: "swap" });
+const outfit = localFont({
+  src: "./fonts/outfit-latin.woff2",
+  weight: "100 900",
+  variable: "--font-outfit",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: { default: "Mizan", template: "%s · Mizan" },
@@ -29,38 +33,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           enableSystem={false}
           disableTransitionOnChange
         >
-          <ClerkProvider
-            signInUrl="/sign-in"
-            signUpUrl="/sign-up"
-            signInFallbackRedirectUrl="/dashboard"
-            signUpFallbackRedirectUrl="/dashboard"
-            afterSignOutUrl="/sign-in"
-            appearance={{
-              variables: {
-                colorPrimary: "var(--primary)",
-                colorPrimaryForeground: "var(--primary-foreground)",
-                colorBackground: "var(--panel)",
-                colorForeground: "var(--foreground)",
-                colorMutedForeground: "var(--muted-foreground)",
-                colorInput: "var(--panel-raised)",
-                colorInputForeground: "var(--foreground)",
-                colorDanger: "var(--danger)",
-                colorSuccess: "var(--success)",
-                fontFamily: "var(--font-outfit), system-ui, sans-serif",
-                borderRadius: "var(--radius)",
-              },
-              elements: {
-                cardBox: "max-w-full rounded-card! shadow-panel!",
-                card: "rounded-card! border backdrop-blur-xl",
-                formFieldInput: "min-h-11",
-                formButtonPrimary: "min-h-11",
-                socialButtonsBlockButton: "min-h-11",
-                userButtonPopoverCard: "border backdrop-blur-xl",
-              },
-            }}
-          >
-            <TooltipProvider>{children}</TooltipProvider>
-          </ClerkProvider>
+          <TooltipProvider>{children}</TooltipProvider>
         </ThemeProvider>
       </body>
     </html>

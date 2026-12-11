@@ -1,4 +1,5 @@
 import { UserButton } from "@clerk/nextjs";
+import { AuthProvider } from "@/components/auth-provider";
 import { AppShell } from "@/components/app-shell";
 import { EntrySheetProvider } from "@/components/entries/entry-sheet-provider";
 import { getEntryCategories } from "@/server/transaction-queries";
@@ -8,13 +9,15 @@ export default async function AppLayout({ children }: Readonly<{ children: React
   const [user, categories] = await Promise.all([getCurrentUser(), getEntryCategories()]);
 
   return (
-    <EntrySheetProvider accountId={user.id} categories={categories} currency={user.currency}>
-      <AppShell
-        accountName={user.name ?? user.email ?? "Your account"}
-        accountMenu={<UserButton appearance={{ elements: { avatarBox: "size-11!" } }} />}
-      >
-        {children}
-      </AppShell>
-    </EntrySheetProvider>
+    <AuthProvider>
+      <EntrySheetProvider accountId={user.id} categories={categories} currency={user.currency}>
+        <AppShell
+          accountName={user.name ?? user.email ?? "Your account"}
+          accountMenu={<UserButton appearance={{ elements: { avatarBox: "size-11!" } }} />}
+        >
+          {children}
+        </AppShell>
+      </EntrySheetProvider>
+    </AuthProvider>
   );
 }
