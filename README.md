@@ -128,3 +128,7 @@ The tests cover progressive tax, projections, metal purity, nisab, and hawl rule
 ## Disclaimer
 
 Mizan provides estimates for personal planning. Confirm tax figures with your tax authority or a qualified accountant, and zakat figures with a qualified scholar.
+
+## License
+
+ISC © [Saif Ali](https://github.com/insaifali)
