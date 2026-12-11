@@ -5,6 +5,16 @@ import { defineConfig } from "prisma/config";
 
 config({ path: ".env.local" });
 
+// Keep Prisma's direct connection open long enough for a Neon compute to wake.
+let migrationUrl = process.env.DIRECT_URL || process.env.DATABASE_URL || "";
+if (migrationUrl.startsWith("postgresql://") || migrationUrl.startsWith("postgres://")) {
+  const url = new URL(migrationUrl);
+  if (url.hostname.endsWith(".neon.tech") && !url.searchParams.has("connect_timeout")) {
+    url.searchParams.set("connect_timeout", "20");
+    migrationUrl = url.href;
+  }
+}
+
 export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
@@ -13,6 +23,6 @@ export default defineConfig({
   },
   datasource: {
     // Migrations use the DIRECT (non-pooled) Neon connection when available.
-    url: process.env.DIRECT_URL || process.env.DATABASE_URL || "",
+    url: migrationUrl,
   },
 });

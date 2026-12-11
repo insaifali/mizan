@@ -53,8 +53,16 @@ const navigation = [
 export function AppShell({
   accountName,
   accountMenu,
+  workspaceSwitcher,
+  mobileWorkspaceSwitcher,
   children,
-}: Readonly<{ accountName: string; accountMenu: ReactNode; children: ReactNode }>) {
+}: Readonly<{
+  accountName: string;
+  accountMenu: ReactNode;
+  workspaceSwitcher: ReactNode;
+  mobileWorkspaceSwitcher: ReactNode;
+  children: ReactNode;
+}>) {
   const pathname = usePathname();
   const openEntry = useEntrySheet();
   const router = useRouter();
@@ -168,6 +176,8 @@ export function AppShell({
           </Button>
         )}
 
+        <div className="@container">{workspaceSwitcher}</div>
+
         <nav aria-label="Main navigation" className="grid gap-1">
           {navigation.slice(0, -2).map((item) => navItem(item))}
           <div className="mx-2 my-2 border-t" />
@@ -188,13 +198,7 @@ export function AppShell({
           data-report-chrome
           className="panel sticky top-3 z-30 flex min-h-16 items-center gap-2 px-2 sm:px-3"
         >
-          <Link
-            href="/dashboard"
-            aria-label="Mizan dashboard"
-            className="grid size-11 shrink-0 place-items-center rounded-lg bg-gold text-gold-foreground sm:hidden"
-          >
-            <Scale size={18} strokeWidth={1.75} />
-          </Link>
+          <div className="sm:hidden">{mobileWorkspaceSwitcher}</div>
           <div className="ml-1 flex min-w-0 items-center gap-2 text-sm">
             <span className="hidden text-muted-foreground sm:inline">Mizan</span>
             <ChevronRight size={14} className="hidden text-muted-foreground sm:block" />

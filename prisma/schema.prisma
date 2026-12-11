@@ -54,29 +54,33 @@ enum Metal {
 }
 
 model User {
-  id            String        @id @default(cuid())
-  clerkId       String        @unique
-  name          String?
-  email         String?
-  currency      String        @default("LKR")
-  locale        String        @default("en-LK")
-  taxProfileId  String?
-  taxProfile    TaxProfile?   @relation("ActiveProfile", fields: [taxProfileId], references: [id], onDelete: SetNull)
-  zakatEnabled  Boolean       @default(true)
-  nisabStandard NisabStandard @default(GOLD)
-  zakatMethod   ZakatMethod   @default(ANNUAL_WEALTH)
-  hawlRule      HawlRule      @default(START_AND_END)
-  hawlStartDate DateTime?     @db.Date
-  transactions  Transaction[]
-  assets        Asset[]
-  liabilities   Liability[]
-  zakatRecords  ZakatRecord[]
-  taxPayments   TaxPayment[]
-  metalPrices   MetalPrice[]
-  categories    Category[]
-  ownProfiles   TaxProfile[]  @relation("OwnedProfiles")
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  id                 String        @id @default(cuid())
+  clerkId            String        @unique
+  name               String?
+  email              String?
+  currency           String        @default("LKR")
+  locale             String        @default("en-LK")
+  taxProfileId       String?
+  taxProfile         TaxProfile?   @relation("ActiveProfile", fields: [taxProfileId], references: [id], onDelete: SetNull)
+  zakatEnabled       Boolean       @default(true)
+  nisabStandard      NisabStandard @default(GOLD)
+  zakatMethod        ZakatMethod   @default(ANNUAL_WEALTH)
+  hawlRule           HawlRule      @default(START_AND_END)
+  hawlStartDate      DateTime?     @db.Date
+  onboardingComplete Boolean       @default(false)
+  hasPersonal        Boolean       @default(false)
+  defaultWorkspace   String?
+  memberships        Membership[]
+  transactions       Transaction[]
+  assets             Asset[]
+  liabilities        Liability[]
+  zakatRecords       ZakatRecord[]
+  taxPayments        TaxPayment[]
+  metalPrices        MetalPrice[]
+  categories         Category[]
+  ownProfiles        TaxProfile[]  @relation("OwnedProfiles")
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
 }
 
 /// A set of tax rules for one country and period. ownerId = null means a built-in preset (read-only).
@@ -209,4 +213,87 @@ model ZakatRecord {
   createdAt       DateTime  @default(now())
 
   @@index([userId])
+}
+
+enum Role {
+  OWNER
+  ACCOUNTANT
+  BOOKKEEPER
+  VIEWER
+}
+
+enum EntityType {
+  COMPANY
+  PARTNERSHIP
+  SOLE_PROPRIETOR
+}
+
+enum VatFrequency {
+  MONTHLY
+  QUARTERLY
+}
+
+model Organisation {
+  id             String        @id @default(cuid())
+  slug           String        @unique
+  legalName      String
+  entityType     EntityType
+  countryCode    String        @default("LK")
+  currency       String        @default("LKR")
+  tin            String?
+  vatNumber      String?
+  vatRegistered  Boolean       @default(false)
+  vatFrequency   VatFrequency?
+  ssclRegistered Boolean       @default(false)
+  citSectorCode  String?
+  resident       Boolean       @default(true)
+  yearStartMonth Int           @default(4)
+  yearStartDay   Int           @default(1)
+  memberships    Membership[]
+  invitations    Invitation[]
+  auditLogs      AuditLog[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model Membership {
+  id             String       @id @default(cuid())
+  organisationId String
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           Role
+  createdAt      DateTime     @default(now())
+
+  @@unique([organisationId, userId])
+  @@index([userId])
+}
+
+model Invitation {
+  id             String       @id @default(cuid())
+  organisationId String
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  email          String
+  role           Role
+  tokenHash      String       @unique
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+
+  @@index([organisationId])
+}
+
+model AuditLog {
+  id             String       @id @default(cuid())
+  organisationId String
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  actorUserId    String
+  action         String
+  entityType     String
+  entityId       String
+  before         Json?
+  after          Json?
+  ip             String?
+  createdAt      DateTime     @default(now())
+
+  @@index([organisationId, createdAt])
 }
