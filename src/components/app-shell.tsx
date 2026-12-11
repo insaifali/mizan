@@ -23,7 +23,6 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
   CommandDialog,
-  CommandEmpty,
   CommandGroup,
   CommandInput,
   CommandItem,
@@ -36,12 +35,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Toaster } from "@/components/ui/sonner";
-import { sampleEntries } from "@/components/dashboard/sample-data";
+import { useEntrySheet } from "@/components/entries/entry-sheet-provider";
 import { cn } from "@/lib/utils";
 
 const navigation = [
   { label: "Dashboard", href: "/dashboard", icon: House },
-  { label: "Entries", href: "/entries", icon: List, count: 3 },
+  { label: "Entries", href: "/entries", icon: List },
   { label: "Tax", href: "/tax", icon: Scale },
   { label: "Zakat", href: "/zakat", icon: HandCoins, count: 1 },
   { label: "Wealth", href: "/wealth", icon: Wallet },
@@ -49,19 +48,17 @@ const navigation = [
   { label: "Settings", href: "/settings", icon: Settings },
 ];
 
-export function showEntryPreview() {
-  toast.info("Entry forms are coming in the next phase.");
-}
-
 export function AppShell({
   accountName,
   accountMenu,
   children,
 }: Readonly<{ accountName: string; accountMenu: ReactNode; children: ReactNode }>) {
   const pathname = usePathname();
+  const openEntry = useEntrySheet();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [search, setSearch] = useState("");
   const section = navigation.find(
     ({ href }) => pathname === href || pathname.startsWith(href + "/"),
   );
@@ -78,9 +75,11 @@ export function AppShell({
     return () => window.removeEventListener("keydown", handleShortcut);
   }, []);
 
-  function showEntry(month: string, id: string) {
+  function showEntries() {
+    const query = search.trim();
     setSearchOpen(false);
-    router.push(`/dashboard?month=${month}#entry-${id}`);
+    setSearch("");
+    router.push(query ? `/entries?search=${encodeURIComponent(query)}` : "/entries");
   }
 
   function navItem(item: (typeof navigation)[number], mobile = false) {
@@ -114,7 +113,7 @@ export function AppShell({
     const props = { className: classes, "aria-label": item.label, title: item.label };
     return (
       <div key={item.href} className={cn(mobile && "flex flex-1")}>
-        {item.href === "/dashboard" ? (
+        {item.href === "/dashboard" || item.href === "/entries" ? (
           <Link href={item.href} aria-current={active ? "page" : undefined} {...props}>
             {content}
           </Link>
@@ -214,7 +213,7 @@ export function AppShell({
             <Button
               variant="outline"
               className="size-11 rounded-full bg-panel-raised sm:w-auto lg:w-64 lg:justify-start"
-              aria-label="Search sample entries"
+              aria-label="Search entries"
               onClick={() => setSearchOpen(true)}
             >
               <Search />
@@ -223,7 +222,7 @@ export function AppShell({
                 ⌘K
               </kbd>
             </Button>
-            <Button className="hidden rounded-full sm:inline-flex" onClick={showEntryPreview}>
+            <Button className="hidden rounded-full sm:inline-flex" onClick={() => openEntry()}>
               <Plus /> New
             </Button>
             <ThemeToggle />
@@ -263,7 +262,7 @@ export function AppShell({
           size="icon"
           className="size-12 rounded-full"
           aria-label="Add entry"
-          onClick={showEntryPreview}
+          onClick={() => openEntry()}
         >
           <Plus />
         </Button>
@@ -273,27 +272,25 @@ export function AppShell({
       <CommandDialog
         open={searchOpen}
         onOpenChange={setSearchOpen}
-        title="Search sample entries"
-        description="Search by entry name or category"
+        title="Search entries"
+        description="Search your entries by category or note."
+        shouldFilter={false}
       >
-        <CommandInput placeholder="Search sample entries…" />
+        <CommandInput
+          placeholder="Search entries…"
+          value={search}
+          onValueChange={setSearch}
+          maxLength={200}
+        />
         <CommandList>
-          <CommandEmpty>No matching entries.</CommandEmpty>
-          <CommandGroup heading="Sample entries">
-            {sampleEntries.map((entry) => (
-              <CommandItem
-                key={entry.id}
-                value={`${entry.title} ${entry.category} ${entry.date}`}
-                onSelect={() => showEntry(entry.month, entry.id)}
-              >
-                <span>{entry.title}</span>
-                <span className="ml-auto text-muted-foreground">{entry.date}</span>
-              </CommandItem>
-            ))}
+          <CommandGroup heading="Entries">
+            <CommandItem value={search || "View all entries"} onSelect={showEntries}>
+              <Search /> {search.trim() ? `Search for “${search.trim()}”` : "View all entries"}
+            </CommandItem>
           </CommandGroup>
         </CommandList>
       </CommandDialog>
-      <Toaster position="top-center" />
+      <Toaster position="top-right" />
     </div>
   );
 }

@@ -8,12 +8,11 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleHelp,
-  Plus,
   Scale,
   Wallet,
 } from "lucide-react";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { showEntryPreview } from "@/components/app-shell";
+import { AddEntryButton } from "@/components/entries/entry-buttons";
 import { Button } from "@/components/ui/button";
 import { NisabGauge } from "./gauge";
 import { defaultMonth, months, sampleEntries } from "./sample-data";
@@ -82,9 +81,7 @@ export function DashboardPreview({ name, month }: { name?: string; month?: strin
             <CircleHelp size={15} strokeWidth={1.75} /> Sample data for your tax and zakat desk
           </p>
         </div>
-        <Button className="rounded-full" onClick={showEntryPreview}>
-          <Plus /> Add entry
-        </Button>
+        <AddEntryButton />
       </header>
 
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(278px,0.52fr)]">
