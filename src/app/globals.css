@@ -1,0 +1,167 @@
+/*
+ * Mizan design tokens — "Warm Dark Glass" (SYSTEM.md section 8.1).
+ * Dark is the default theme. Names follow shadcn/ui so its components pick them up.
+ * Change colours HERE only; never hard-code hex values in components.
+ */
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* Light theme */
+  --bg-outer: #ecebe4;
+  --background: #f6f5ef;
+  --background-gradient: #f6f5ef;
+  --foreground: #1a1a12;
+  --panel: rgba(255, 255, 255, 0.85);
+  --panel-raised: #ffffff;
+  --card: var(--panel);
+  --card-foreground: var(--foreground);
+  --popover: #ffffff;
+  --popover-foreground: var(--foreground);
+  --primary: #c6e83a;
+  --primary-foreground: #1a1c0c;
+  --secondary: rgba(20, 20, 10, 0.05);
+  --secondary-foreground: var(--foreground);
+  --muted: rgba(20, 20, 10, 0.05);
+  --muted-foreground: #6b6a5c;
+  --accent: rgba(20, 20, 10, 0.06);
+  --accent-foreground: var(--foreground);
+  --destructive: #c8463a;
+  --gold: #c9a436;
+  --gold-foreground: #1a1a12;
+  --success: #2f9e57;
+  --danger: #c8463a;
+  --border: rgba(20, 20, 10, 0.08);
+  --input: rgba(20, 20, 10, 0.1);
+  --ring: #c6e83a;
+  --shadow-panel: 0 10px 30px -12px rgba(30, 30, 10, 0.15);
+  --chart-1: #c6e83a;
+  --chart-2: #c9a436;
+  --chart-3: #6b6a5c;
+  --chart-4: #2f9e57;
+  --chart-5: #c8463a;
+  --sidebar: var(--panel);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --radius: 0.875rem; /* 14px — buttons, inputs */
+}
+
+.dark {
+  --bg-outer: #0b0b09;
+  --background: #1c1c16;
+  --background-gradient: linear-gradient(135deg, #2b2a21 0%, #1c1c16 100%);
+  --foreground: #f3f1e7;
+  --panel: rgba(24, 24, 19, 0.72);
+  --panel-raised: rgba(255, 255, 255, 0.05);
+  --card: var(--panel);
+  --popover: #232319;
+  --primary: #d8f45a;
+  --primary-foreground: #1a1c0c;
+  --secondary: rgba(255, 255, 255, 0.05);
+  --muted: rgba(255, 255, 255, 0.05);
+  --muted-foreground: #a3a08e;
+  --accent: rgba(255, 255, 255, 0.06);
+  --destructive: #f07b6b;
+  --gold: #e9c75b;
+  --success: #7bd88f;
+  --danger: #f07b6b;
+  --border: rgba(255, 255, 255, 0.07);
+  --input: rgba(255, 255, 255, 0.08);
+  --ring: #d8f45a;
+  --shadow-panel: 0 20px 60px -20px rgba(0, 0, 0, 0.6);
+  --chart-1: #d8f45a;
+  --chart-2: #e9c75b;
+  --chart-3: #a3a08e;
+  --chart-4: #7bd88f;
+  --chart-5: #f07b6b;
+}
+
+@theme inline {
+  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+
+  --color-bg-outer: var(--bg-outer);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-panel: var(--panel);
+  --color-panel-raised: var(--panel-raised);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-gold: var(--gold);
+  --color-gold-foreground: var(--gold-foreground);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Radius scale: buttons/inputs 14px · cards 22px · app frame 28px */
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-card: 22px;
+  --radius-frame: 28px;
+
+  --shadow-panel: var(--shadow-panel);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    background: var(--bg-outer);
+  }
+  body {
+    @apply text-foreground antialiased;
+    font-feature-settings: "tnum" 1; /* tabular numbers everywhere: figures line up */
+  }
+}
+
+@layer components {
+  /* Floating glass panel used for sidebar, top bar and cards */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-panel);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+  /* The rounded app frame with the single allowed gradient */
+  .app-frame {
+    background: var(--background-gradient);
+    border-radius: var(--radius-frame);
+  }
+}

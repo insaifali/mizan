@@ -1,0 +1,209 @@
+// Mizan database schema (Prisma ORM 7).
+// The connection URL lives in prisma.config.ts, not here (Prisma 7 rule).
+// After changing this file run:  npm run db:migrate -- --name what_you_changed
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TxType {
+  INCOME
+  EXPENSE
+}
+
+enum ProfileStatus {
+  ENACTED
+  PROPOSED
+  CUSTOM
+}
+
+enum NisabStandard {
+  GOLD
+  SILVER
+}
+
+enum ZakatMethod {
+  ANNUAL_WEALTH
+  ON_RECEIPT
+}
+
+enum HawlRule {
+  START_AND_END // Hanafi: only wealth at the start and end of the hawl matters
+  CONTINUOUS // wealth must stay at or above nisab for the whole hawl
+}
+
+enum AssetKind {
+  CASH
+  BANK
+  GOLD
+  SILVER
+  INVESTMENT
+  BUSINESS_STOCK
+  RECEIVABLE
+  OTHER
+}
+
+enum Metal {
+  GOLD
+  SILVER
+}
+
+model User {
+  id            String        @id @default(cuid())
+  clerkId       String        @unique
+  name          String?
+  email         String?
+  currency      String        @default("LKR")
+  locale        String        @default("en-LK")
+  taxProfileId  String?
+  taxProfile    TaxProfile?   @relation("ActiveProfile", fields: [taxProfileId], references: [id], onDelete: SetNull)
+  zakatEnabled  Boolean       @default(true)
+  nisabStandard NisabStandard @default(GOLD)
+  zakatMethod   ZakatMethod   @default(ANNUAL_WEALTH)
+  hawlRule      HawlRule      @default(START_AND_END)
+  hawlStartDate DateTime?     @db.Date
+  transactions  Transaction[]
+  assets        Asset[]
+  liabilities   Liability[]
+  zakatRecords  ZakatRecord[]
+  taxPayments   TaxPayment[]
+  categories    Category[]
+  ownProfiles   TaxProfile[]  @relation("OwnedProfiles")
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+/// A set of tax rules for one country and period. ownerId = null means a built-in preset (read-only).
+model TaxProfile {
+  id             String        @id @default(cuid())
+  ownerId        String?
+  owner          User?         @relation("OwnedProfiles", fields: [ownerId], references: [id], onDelete: Cascade)
+  name           String
+  countryCode    String // ISO 3166-1 alpha-2, e.g. "LK"
+  currency       String // ISO 4217, e.g. "LKR"
+  yearStartMonth Int // 1-12
+  yearStartDay   Int // 1-31
+  personalRelief Decimal       @db.Decimal(14, 2)
+  status         ProfileStatus
+  sourceUrl      String?
+  sourceNote     String?
+  validFrom      DateTime      @db.Date
+  validTo        DateTime?     @db.Date
+  brackets       TaxBracket[]
+  activeFor      User[]        @relation("ActiveProfile")
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([ownerId])
+}
+
+model TaxBracket {
+  id        String     @id @default(cuid())
+  profileId String
+  profile   TaxProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  order     Int // 1, 2, 3 ...
+  width     Decimal?   @db.Decimal(14, 2) // null = "balance" (last bracket only)
+  rate      Decimal    @db.Decimal(6, 4) // 0.0600 = 6%
+
+  @@unique([profileId, order])
+}
+
+/// Income/expense categories. ownerId = null means a default category for everyone.
+model Category {
+  id      String  @id @default(cuid())
+  ownerId String?
+  owner   User?   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name    String
+  type    TxType
+
+  @@index([ownerId])
+}
+
+model Transaction {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  type      TxType
+  category  String
+  amount    Decimal  @db.Decimal(14, 2) // always positive; `type` gives the direction
+  taxable   Boolean  @default(true) // only used for INCOME
+  note      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, date])
+}
+
+/// Tax the user has already paid or had deducted (e.g. APIT/PAYE, quarterly payments).
+model TaxPayment {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  amount    Decimal  @db.Decimal(14, 2)
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, date])
+}
+
+model Asset {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      AssetKind
+  label     String
+  amount    Decimal?  @db.Decimal(14, 2) // money assets
+  grams     Decimal?  @db.Decimal(10, 3) // GOLD / SILVER
+  karat     Int? // gold purity: 24, 22, 21, 18 ...
+  purity    Decimal?  @db.Decimal(5, 4) // silver purity, e.g. 0.9250 (sterling); null = pure
+  zakatable Boolean   @default(true)
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Liability {
+  id            String  @id @default(cuid())
+  userId        String
+  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label         String
+  amount        Decimal @db.Decimal(14, 2)
+  dueWithinYear Boolean @default(true) // only these are deducted for zakat
+
+  @@index([userId])
+}
+
+/// Price of PURE (24k / .999) metal per gram, per day and currency.
+model MetalPrice {
+  id           String   @id @default(cuid())
+  date         DateTime @db.Date
+  metal        Metal
+  currency     String
+  pricePerGram Decimal  @db.Decimal(14, 2)
+  source       String // "manual" or the API name
+
+  @@unique([date, metal, currency])
+}
+
+model ZakatRecord {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hawlStart       DateTime  @db.Date
+  hawlEnd         DateTime  @db.Date
+  zakatableWealth Decimal   @db.Decimal(14, 2)
+  nisabValue      Decimal   @db.Decimal(14, 2)
+  amountDue       Decimal   @db.Decimal(14, 2)
+  amountPaid      Decimal   @default(0) @db.Decimal(14, 2)
+  paidAt          DateTime?
+  createdAt       DateTime  @default(now())
+
+  @@index([userId])
+}
