@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Bell,
+  BookOpen,
   ChevronRight,
   FileText,
   HandCoins,
@@ -46,6 +47,7 @@ const navigation = [
   { label: "Wealth", href: "/wealth", icon: Wallet },
   { label: "Reports", href: "/reports", icon: FileText },
   { label: "Settings", href: "/settings", icon: Settings },
+  { label: "Help", href: "/help", icon: BookOpen },
 ];
 
 export function AppShell({
@@ -126,7 +128,7 @@ export function AppShell({
       </a>
       <aside
         data-report-chrome
-        className="panel sticky top-3 hidden min-h-[calc(100dvh-3rem)] flex-col gap-5 p-2 sm:flex"
+        className="panel sticky top-3 hidden h-[calc(100dvh-3rem)] flex-col gap-5 overflow-y-auto p-2 sm:flex"
       >
         <div className="flex items-center justify-center gap-2 p-1">
           <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5">
@@ -167,9 +169,9 @@ export function AppShell({
         )}
 
         <nav aria-label="Main navigation" className="grid gap-1">
-          {navigation.slice(0, -1).map((item) => navItem(item))}
+          {navigation.slice(0, -2).map((item) => navItem(item))}
           <div className="mx-2 my-2 border-t" />
-          {navItem(navigation[navigation.length - 1])}
+          {navigation.slice(-2).map((item) => navItem(item))}
         </nav>
 
         <div className="mt-auto flex items-center gap-2 rounded-lg border bg-panel-raised p-1">
@@ -182,7 +184,10 @@ export function AppShell({
       </aside>
 
       <div className="min-w-0">
-        <header data-report-chrome className="panel flex min-h-16 items-center gap-2 px-2 sm:px-3">
+        <header
+          data-report-chrome
+          className="panel sticky top-3 z-30 flex min-h-16 items-center gap-2 px-2 sm:px-3"
+        >
           <Link
             href="/dashboard"
             aria-label="Mizan dashboard"
@@ -218,6 +223,20 @@ export function AppShell({
             <Button className="hidden rounded-full sm:inline-flex" onClick={() => openEntry()}>
               <Plus /> New
             </Button>
+            <Button
+              asChild
+              variant="outline"
+              size="icon"
+              className="rounded-full bg-panel-raised sm:hidden"
+            >
+              <Link
+                href="/help"
+                aria-label="Help"
+                aria-current={pathname === "/help" ? "page" : undefined}
+              >
+                <BookOpen />
+              </Link>
+            </Button>
             <ThemeToggle />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -245,7 +264,7 @@ export function AppShell({
             <div className="shrink-0 sm:hidden">{accountMenu}</div>
           </div>
         </header>
-        <main id="app-content" tabIndex={-1}>
+        <main id="app-content" tabIndex={-1} className="scroll-mt-24">
           {children}
         </main>
       </div>
