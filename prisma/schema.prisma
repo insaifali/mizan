@@ -256,6 +256,7 @@ model Organisation {
   updatedAt        DateTime          @updatedAt
   taxRuleSets      TaxRuleSet[]
   parties          Party[]
+  nextSalesNumber  Int               @default(1)
   salesInvoices    SalesInvoice[]
   salesLines       SalesLine[]
   purchaseInvoices PurchaseInvoice[]
@@ -417,27 +418,32 @@ model Party {
 }
 
 model SalesInvoice {
-  organisation     Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
-  id               String       @id @default(cuid())
-  organisationId   String
-  partyId          String
-  number           String
-  issueDate        DateTime     @db.Date // VAT tax point (v1 simplification — see 6.1)
-  status           DocStatus    @default(DRAFT)
-  isCreditNote     Boolean      @default(false)
-  pricesIncludeVat Boolean      @default(false)
-  lines            SalesLine[]
-  netTotal         Decimal      @db.Decimal(16, 2)
-  vatTotal         Decimal      @db.Decimal(16, 2)
-  grossTotal       Decimal      @db.Decimal(16, 2)
-  createdAt        DateTime     @default(now())
-  updatedAt        DateTime     @updatedAt
-  party            Party        @relation(fields: [organisationId, partyId], references: [organisationId, id], onDelete: Restrict)
+  organisation      Organisation   @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  id                String         @id @default(cuid())
+  organisationId    String
+  partyId           String
+  number            String
+  issueDate         DateTime       @db.Date // VAT tax point (v1 simplification — see 6.1)
+  status            DocStatus      @default(DRAFT)
+  isCreditNote      Boolean        @default(false)
+  originalInvoiceId String?
+  originalInvoice   SalesInvoice?  @relation("SalesCredits", fields: [organisationId, originalInvoiceId], references: [organisationId, id], onDelete: Restrict)
+  creditNotes       SalesInvoice[] @relation("SalesCredits")
+  voidReason        String?
+  pricesIncludeVat  Boolean        @default(false)
+  lines             SalesLine[]
+  netTotal          Decimal        @db.Decimal(16, 2)
+  vatTotal          Decimal        @db.Decimal(16, 2)
+  grossTotal        Decimal        @db.Decimal(16, 2)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  party             Party          @relation(fields: [organisationId, partyId], references: [organisationId, id], onDelete: Restrict)
 
   @@unique([organisationId, number])
   @@unique([organisationId, id])
   @@index([organisationId, issueDate])
   @@index([organisationId, partyId])
+  @@index([organisationId, originalInvoiceId])
 }
 
 model SalesLine {
@@ -445,6 +451,7 @@ model SalesLine {
   organisationId String
   id             String       @id @default(cuid())
   invoiceId      String
+  position       Int          @default(0)
   description    String
   quantity       Decimal      @db.Decimal(14, 3)
   unitPrice      Decimal      @db.Decimal(16, 2)

@@ -12,6 +12,10 @@ const actions: Record<string, string> = {
   revoke: "Invitation revoked",
   remove_member: "Member removed",
   role_change: "Member role changed",
+  create_sale: "Sales document created",
+  edit_sale: "Sales document edited",
+  post_sale: "Sales document posted",
+  void_sale: "Sales document voided",
 };
 
 const timestamp = new Intl.DateTimeFormat("en-LK", {
@@ -27,7 +31,7 @@ export default async function AuditPage({ params }: PageProps<"/b/[orgSlug]/audi
     where: { organisationId },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: 40,
-    select: { id: true, action: true, createdAt: true },
+    select: { id: true, action: true, entityType: true, createdAt: true },
   });
   return (
     <div className="space-y-4 pt-5 sm:px-2">
@@ -38,7 +42,13 @@ export default async function AuditPage({ params }: PageProps<"/b/[orgSlug]/audi
           <ul className="mt-3 divide-y">
             {rows.map((row) => (
               <li key={row.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
-                <span>{actions[row.action] ?? "Workspace activity"}</span>
+                <span>
+                  {row.entityType === "Party"
+                    ? row.action === "create"
+                      ? "Contact created"
+                      : "Contact updated"
+                    : (actions[row.action] ?? "Workspace activity")}
+                </span>
                 <time className="text-muted-foreground" dateTime={row.createdAt.toISOString()}>
                   {timestamp.format(row.createdAt)}
                 </time>

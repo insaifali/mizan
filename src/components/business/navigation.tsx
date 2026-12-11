@@ -15,6 +15,8 @@ import {
   Settings,
   ShoppingBag,
   Wallet,
+  Users,
+  Truck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,6 +31,8 @@ const links = [
   { path: "dashboard", label: "Dashboard", icon: House },
   { path: "sales", label: "Sales", icon: Receipt },
   { path: "purchases", label: "Purchases", icon: ShoppingBag },
+  { path: "customers", label: "Customers", icon: Users },
+  { path: "suppliers", label: "Suppliers", icon: Truck },
   { path: "expenses", label: "Expenses", icon: Wallet },
   { path: "payments", label: "Payments & WHT", icon: HandCoins },
   { path: "assets", label: "Assets", icon: Boxes },

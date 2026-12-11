@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import type { Prisma } from "@/generated/prisma/client";
 import type { TaxType } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/db";
 import { RuleNeedsVerification } from "@/lib/rules/errors";
@@ -29,6 +30,7 @@ export async function getRule<C extends RuleCode>(
   taxType: TaxType,
   date: string,
   code: C,
+  tx?: Prisma.TransactionClient,
 ): Promise<{
   id: string;
   version: number;
@@ -36,7 +38,13 @@ export async function getRule<C extends RuleCode>(
   sourceNote: string;
   params: RuleParams<C>;
 }>;
-export async function getRule(orgSlug: string, taxType: TaxType, date: string, code?: RuleCode) {
+export async function getRule(
+  orgSlug: string,
+  taxType: TaxType,
+  date: string,
+  code?: RuleCode,
+  tx?: Prisma.TransactionClient,
+) {
   const { organisationId, organisation } = await requireMembership(orgSlug);
   const ruleCode = code ?? baseCodes[taxType];
   if (
@@ -48,7 +56,7 @@ export async function getRule(orgSlug: string, taxType: TaxType, date: string, c
   }
 
   const asOf = new Date(`${date}T00:00:00Z`);
-  const rows = await prisma.taxRuleSet.findMany({
+  const rows = await (tx ?? prisma).taxRuleSet.findMany({
     where: {
       countryCode: organisation.countryCode,
       taxType,
