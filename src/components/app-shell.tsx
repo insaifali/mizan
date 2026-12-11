@@ -104,7 +104,7 @@ export function AppShell({
     const props = { className: classes, "aria-label": item.label, title: item.label };
     return (
       <div key={item.href} className={cn(mobile && "flex flex-1")}>
-        {["/dashboard", "/entries", "/tax", "/zakat", "/wealth", "/settings"].includes(
+        {["/dashboard", "/entries", "/tax", "/zakat", "/wealth", "/reports", "/settings"].includes(
           item.href,
         ) ? (
           <Link href={item.href} aria-current={active ? "page" : undefined} {...props}>
@@ -131,7 +131,10 @@ export function AppShell({
         !collapsed && "lg:grid-cols-[232px_minmax(0,1fr)]",
       )}
     >
-      <aside className="panel sticky top-3 hidden min-h-[calc(100dvh-3rem)] flex-col gap-5 p-2 sm:flex">
+      <aside
+        data-report-chrome
+        className="panel sticky top-3 hidden min-h-[calc(100dvh-3rem)] flex-col gap-5 p-2 sm:flex"
+      >
         <div className="flex items-center justify-center gap-2 p-1">
           <Link
             href="/dashboard"
@@ -189,7 +192,7 @@ export function AppShell({
       </aside>
 
       <div className="min-w-0">
-        <header className="panel flex min-h-16 items-center gap-2 px-2 sm:px-3">
+        <header data-report-chrome className="panel flex min-h-16 items-center gap-2 px-2 sm:px-3">
           <Link
             href="/dashboard"
             aria-label="Mizan dashboard"
@@ -253,6 +256,7 @@ export function AppShell({
       </div>
 
       <nav
+        data-report-chrome
         aria-label="Mobile navigation"
         className="panel fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-sm items-center gap-1 rounded-full p-1.5 sm:hidden"
       >
@@ -304,6 +308,14 @@ export function AppShell({
                 }}
               >
                 <Settings /> Tax profiles
+              </CommandItem>
+              <CommandItem
+                onSelect={() => {
+                  setSearchOpen(false);
+                  router.push("/reports");
+                }}
+              >
+                <FileText /> Reports
               </CommandItem>
             </CommandGroup>
           )}

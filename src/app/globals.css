@@ -165,3 +165,58 @@
     border-radius: var(--radius-frame);
   }
 }
+
+@page tax-summary {
+  margin: 15mm;
+}
+
+@media print {
+  body:has(.tax-print-report),
+  html:has(.tax-print-report) {
+    background: white;
+    color: black;
+  }
+
+  body:has(.tax-print-report) [data-report-chrome],
+  body:has(.tax-print-report) [data-sonner-toaster],
+  body:has(.tax-print-report) nextjs-portal {
+    display: none !important;
+  }
+
+  .app-frame:has(.tax-print-report),
+  .tax-report-page,
+  .tax-print-report {
+    display: block;
+    margin: 0;
+    padding: 0;
+    min-height: 0;
+    max-width: none;
+    background: white;
+    color: black;
+    box-shadow: none;
+    border: none;
+    border-radius: 0;
+  }
+
+  .tax-print-report {
+    page: tax-summary;
+    backdrop-filter: none;
+    --foreground: black;
+    --muted-foreground: #333;
+    --panel-raised: transparent;
+    --border: #bbb;
+  }
+
+  .tax-print-report h1,
+  .tax-print-report h2 {
+    break-after: avoid;
+  }
+
+  .tax-print-report table thead {
+    display: table-header-group;
+  }
+
+  .tax-print-report tr {
+    break-inside: avoid;
+  }
+}

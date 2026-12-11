@@ -9,7 +9,7 @@ import { BLANK_TAX_PROFILE_ID } from "@/lib/tax-profiles";
 import { getTaxProfile } from "./tax-profile-queries";
 import { getCurrentUser } from "./user";
 
-export async function getTaxSnapshot(requestedYear: number | undefined) {
+export async function getTaxContext(requestedYear?: number) {
   const user = await getCurrentUser();
   if (!user.taxProfileId || user.taxProfileId === BLANK_TAX_PROFILE_ID) return null;
   const profile = await getTaxProfile(user.taxProfileId);
@@ -37,6 +37,14 @@ export async function getTaxSnapshot(requestedYear: number | undefined) {
     currentYear,
   };
   const cutoff = asOf < range.end ? asOf : range.end;
+
+  return { user, profile, period, range, cutoff };
+}
+
+export async function getTaxSnapshot(requestedYear: number | undefined) {
+  const context = await getTaxContext(requestedYear);
+  if (!context) return null;
+  const { user, profile, period, range, cutoff } = context;
 
   const [income, payments] = await prisma.$transaction(
     [
@@ -71,9 +79,13 @@ export async function getTaxSnapshot(requestedYear: number | undefined) {
     accountCurrency: user.currency,
     locale: user.locale,
     incomeToDate,
-    projectedIncome: projectAnnualIncome(incomeToDate, range, asOf).toFixed(2),
+    projectedIncome: projectAnnualIncome(
+      incomeToDate,
+      range,
+      dateAtUtcMidnight(period.today),
+    ).toFixed(2),
     taxPaid: sum(
-      paymentRows.filter(({ date }) => date <= today).map(({ amount }) => amount),
+      paymentRows.filter(({ date }) => date <= period.today).map(({ amount }) => amount),
     ).toFixed(2),
     payments: paymentRows,
   };
