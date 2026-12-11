@@ -1,80 +1,72 @@
-import { Check, Circle } from "lucide-react";
 import Link from "next/link";
+import { ArrowRight, HandCoins, List, Scale } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { calculateAnnualTax } from "@/lib/engines/tax";
-import { formatMoney } from "@/lib/money";
 
-// Temporary starter page. Claude replaces it with the real landing page in Phase 4.
-const checks = [
-  { label: "Next.js, React, TypeScript", done: true },
-  { label: "Tailwind CSS design tokens (dark + light)", done: true },
-  { label: "Tax & zakat engines with tests", done: true },
-  { label: "Database connected (Neon)", done: false },
-  { label: "Sign-in (Clerk)", done: false },
+const features = [
+  { title: "Daily entries", description: "Keep income and expenses in one place.", icon: List },
+  {
+    title: "Income tax",
+    description: "Estimate what to set aside using your chosen tax profile.",
+    icon: Scale,
+  },
+  {
+    title: "Zakat",
+    description: "Track your wealth against nisab and follow your hawl.",
+    icon: HandCoins,
+  },
 ];
 
-export default function StarterPage() {
-  const sample = calculateAnnualTax("4300000", {
-    personalRelief: "1800000",
-    brackets: [
-      { width: "1000000", rate: "0.06" },
-      { width: "500000", rate: "0.18" },
-      { width: "500000", rate: "0.24" },
-      { width: "500000", rate: "0.30" },
-      { width: null, rate: "0.36" },
-    ],
-  });
-
+export default function HomePage() {
   return (
-    <main className="min-h-dvh p-0 sm:p-3">
-      <div className="app-frame grid min-h-dvh place-items-center p-4 sm:min-h-[calc(100dvh-1.5rem)] sm:p-8">
-        <section className="panel w-full max-w-xl p-6 sm:p-8">
-          <header className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="bg-gold text-gold-foreground grid size-12 place-items-center rounded-2xl text-lg font-semibold">
-                M
-              </div>
-              <div>
-                <p className="text-lg leading-tight font-medium">Mizan</p>
-                <p className="text-muted-foreground text-sm">Tax &amp; zakat desk</p>
-              </div>
-            </div>
+    <main className="p-0 sm:p-3">
+      <div className="app-frame mx-auto flex min-h-dvh max-w-[1500px] flex-col rounded-none px-4 py-3 sm:min-h-[calc(100dvh-1.5rem)] sm:rounded-frame sm:px-8 lg:px-12">
+        <header className="panel flex items-center justify-between gap-2 px-3 py-2 sm:px-4">
+          <div className="flex items-center gap-2.5">
+            <span className="grid size-11 place-items-center rounded-lg bg-gold text-gold-foreground">
+              <Scale size={20} strokeWidth={1.75} />
+            </span>
+            <span className="text-lg font-medium">Mizan</span>
+          </div>
+          <div className="flex items-center gap-2">
             <ThemeToggle />
-          </header>
+            <Link
+              href="/sign-in"
+              className="flex min-h-11 items-center rounded-full border bg-panel-raised px-4 text-sm font-medium hover:bg-accent"
+            >
+              Sign in
+            </Link>
+          </div>
+        </header>
 
-          <p className="text-muted-foreground mt-8 text-sm">Starter project · v0.1</p>
-          <h1 className="mt-1 text-3xl font-medium tracking-tight sm:text-4xl">Setup is running</h1>
-          <p className="text-muted-foreground mt-2">
-            Follow README.md, then paste the kickoff prompt from docs/PROMPTS.md into Claude.
-          </p>
+        <section className="mx-auto grid w-full max-w-6xl flex-1 content-center gap-10 py-12 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-16">
+          <div>
+            <h1 className="max-w-xl text-5xl leading-[1.03] font-medium tracking-tight sm:text-6xl lg:text-7xl">
+              Your personal tax and zakat desk
+            </h1>
+            <p className="mt-5 max-w-md text-base text-muted-foreground sm:text-lg">
+              Record daily income and expenses, plan for tax, and see where you stand on zakat.
+            </p>
+            <Link
+              href="/sign-up"
+              className="mt-7 inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 font-medium text-primary-foreground hover:opacity-90"
+            >
+              Create account <ArrowRight size={18} strokeWidth={1.75} />
+            </Link>
+          </div>
 
-          <ul className="mt-6 divide-y">
-            {checks.map((c) => (
-              <li key={c.label} className="flex items-center gap-3 py-3 text-sm">
-                {c.done ? (
-                  <span className="bg-primary text-primary-foreground grid size-6 place-items-center rounded-full">
-                    <Check className="size-3.5" strokeWidth={2.5} />
-                  </span>
-                ) : (
-                  <Circle className="text-muted-foreground size-6" strokeWidth={1.5} />
-                )}
-                <span className={c.done ? "" : "text-muted-foreground"}>{c.label}</span>
+          <ul className="panel divide-y px-5 sm:px-6">
+            {features.map(({ title, description, icon: Icon }) => (
+              <li key={title} className="flex items-start gap-4 py-5">
+                <span className="grid size-11 shrink-0 place-items-center rounded-lg border bg-panel-raised text-gold">
+                  <Icon size={18} strokeWidth={1.75} />
+                </span>
+                <div>
+                  <h2 className="text-lg font-medium">{title}</h2>
+                  <p className="text-sm text-muted-foreground">{description}</p>
+                </div>
               </li>
             ))}
           </ul>
-
-          <div className="bg-panel-raised mt-6 rounded-2xl border p-4">
-            <p className="text-muted-foreground text-xs">Engine check · Sri Lanka 2026/27 · income LKR 4,300,000</p>
-            <p className="mt-1 text-2xl font-semibold">{formatMoney(sample.totalTax, "LKR")}</p>
-          </div>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/sign-in" className="bg-primary text-primary-foreground inline-flex min-h-11 items-center rounded-lg px-4 font-medium">
-              Sign in
-            </Link>
-            <Link href="/sign-up" className="bg-panel-raised inline-flex min-h-11 items-center rounded-lg border px-4 font-medium">
-              Create account
-            </Link>
-          </div>
         </section>
       </div>
     </main>

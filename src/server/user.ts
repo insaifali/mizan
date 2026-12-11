@@ -1,10 +1,11 @@
 import "server-only";
+import { cache } from "react";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/db";
 
 const DEFAULT_TAX_PROFILE_ID = "preset-lk-2026-27";
 
-export async function getCurrentUser() {
+export const getCurrentUser = cache(async () => {
   const { userId } = await auth.protect();
   const existingUser = await prisma.user.findUnique({ where: { clerkId: userId } });
   if (existingUser) return existingUser;
@@ -23,4 +24,4 @@ export async function getCurrentUser() {
     // A simultaneous first visit can create the row before this request gets here.
     update: { clerkId: userId },
   });
-}
+});

@@ -165,3 +165,23 @@
     border-radius: var(--radius-frame);
   }
 }
+
+@keyframes nisab-sweep {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(127.2deg);
+  }
+}
+
+.nisab-needle {
+  transform-origin: 130px 122px;
+  transform: rotate(127.2deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nisab-needle {
+    animation: nisab-sweep 600ms ease-out;
+  }
+}
