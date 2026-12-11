@@ -41,8 +41,24 @@ const bracketSchema = z.object({
   rate: decimalString(1, 4, "Enter a rate as a fraction with up to 4 decimal places."),
 });
 
-export const taxProfileSchema = z
+export const taxPreviewIncomeSchema = money;
+
+export const taxRulesSchema = z
   .object({
+    personalRelief: money,
+    brackets: z.array(bracketSchema),
+  })
+  .superRefine((rules, ctx) => {
+    try {
+      validateTaxRules(rules);
+    } catch (error) {
+      if (!(error instanceof TaxRulesError)) throw error;
+      ctx.addIssue({ code: "custom", path: ["brackets"], message: error.message });
+    }
+  });
+
+export const taxProfileSchema = taxRulesSchema
+  .safeExtend({
     name: label,
     countryCode: z
       .string()
@@ -52,12 +68,10 @@ export const taxProfileSchema = z
     currency,
     yearStartMonth: z.number().int().min(1).max(12),
     yearStartDay: z.number().int().min(1).max(31),
-    personalRelief: money,
     validFrom: dateOnly,
     validTo: dateOnly.nullish(),
     sourceUrl: z.httpUrl().nullish(),
     sourceNote: note,
-    brackets: z.array(bracketSchema),
   })
   .superRefine((profile, ctx) => {
     const month = String(profile.yearStartMonth).padStart(2, "0");
@@ -75,12 +89,6 @@ export const taxProfileSchema = z
         path: ["validTo"],
         message: "End date must be on or after the start date.",
       });
-    }
-    try {
-      validateTaxRules(profile);
-    } catch (error) {
-      if (!(error instanceof TaxRulesError)) throw error;
-      ctx.addIssue({ code: "custom", path: ["brackets"], message: error.message });
     }
   });
 

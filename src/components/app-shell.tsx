@@ -37,6 +37,7 @@ import {
 import { Toaster } from "@/components/ui/sonner";
 import { useEntrySheet } from "@/components/entries/entry-sheet-provider";
 import { cn } from "@/lib/utils";
+import { TAX_PROFILES_PATH } from "@/lib/tax-profiles";
 
 const navigation = [
   { label: "Dashboard", href: "/dashboard", icon: House },
@@ -113,7 +114,7 @@ export function AppShell({
     const props = { className: classes, "aria-label": item.label, title: item.label };
     return (
       <div key={item.href} className={cn(mobile && "flex flex-1")}>
-        {item.href === "/dashboard" || item.href === "/entries" ? (
+        {["/dashboard", "/entries", "/settings"].includes(item.href) ? (
           <Link href={item.href} aria-current={active ? "page" : undefined} {...props}>
             {content}
           </Link>
@@ -207,7 +208,11 @@ export function AppShell({
           <div className="ml-1 flex min-w-0 items-center gap-2 text-sm">
             <span className="hidden text-muted-foreground sm:inline">Mizan</span>
             <ChevronRight size={14} className="hidden text-muted-foreground sm:block" />
-            <span className="truncate font-medium">{section?.label ?? "Mizan"}</span>
+            <span className="truncate font-medium">
+              {pathname.startsWith(TAX_PROFILES_PATH)
+                ? "Tax profiles"
+                : (section?.label ?? "Mizan")}
+            </span>
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
             <Button
@@ -288,6 +293,18 @@ export function AppShell({
               <Search /> {search.trim() ? `Search for “${search.trim()}”` : "View all entries"}
             </CommandItem>
           </CommandGroup>
+          {!search.trim() && (
+            <CommandGroup heading="Settings">
+              <CommandItem
+                onSelect={() => {
+                  setSearchOpen(false);
+                  router.push(TAX_PROFILES_PATH);
+                }}
+              >
+                <Settings /> Tax profiles
+              </CommandItem>
+            </CommandGroup>
+          )}
         </CommandList>
       </CommandDialog>
       <Toaster position="top-right" />

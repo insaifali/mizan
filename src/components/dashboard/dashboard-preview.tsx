@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowDownLeft,
@@ -18,6 +19,7 @@ import { NisabGauge } from "./gauge";
 import { defaultMonth, months, sampleEntries } from "./sample-data";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { TAX_PROFILES_PATH } from "@/lib/tax-profiles";
 
 export function DashboardPreview({ name, month }: { name?: string; month?: string }) {
   const router = useRouter();
@@ -81,7 +83,14 @@ export function DashboardPreview({ name, month }: { name?: string; month?: strin
             <CircleHelp size={15} strokeWidth={1.75} /> Sample data for your tax and zakat desk
           </p>
         </div>
-        <AddEntryButton />
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline" className="rounded-full">
+            <Link href={TAX_PROFILES_PATH}>
+              <Scale /> Tax profiles
+            </Link>
+          </Button>
+          <AddEntryButton />
+        </div>
       </header>
 
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(278px,0.52fr)]">
