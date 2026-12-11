@@ -234,26 +234,39 @@ enum VatFrequency {
 }
 
 model Organisation {
-  id             String        @id @default(cuid())
-  slug           String        @unique
-  legalName      String
-  entityType     EntityType
-  countryCode    String        @default("LK")
-  currency       String        @default("LKR")
-  tin            String?
-  vatNumber      String?
-  vatRegistered  Boolean       @default(false)
-  vatFrequency   VatFrequency?
-  ssclRegistered Boolean       @default(false)
-  citSectorCode  String?
-  resident       Boolean       @default(true)
-  yearStartMonth Int           @default(4)
-  yearStartDay   Int           @default(1)
-  memberships    Membership[]
-  invitations    Invitation[]
-  auditLogs      AuditLog[]
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  id               String            @id @default(cuid())
+  slug             String            @unique
+  legalName        String
+  entityType       EntityType
+  countryCode      String            @default("LK")
+  currency         String            @default("LKR")
+  tin              String?
+  vatNumber        String?
+  vatRegistered    Boolean           @default(false)
+  vatFrequency     VatFrequency?
+  ssclRegistered   Boolean           @default(false)
+  citSectorCode    String?
+  resident         Boolean           @default(true)
+  yearStartMonth   Int               @default(4)
+  yearStartDay     Int               @default(1)
+  memberships      Membership[]
+  invitations      Invitation[]
+  auditLogs        AuditLog[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  taxRuleSets      TaxRuleSet[]
+  parties          Party[]
+  salesInvoices    SalesInvoice[]
+  salesLines       SalesLine[]
+  purchaseInvoices PurchaseInvoice[]
+  purchaseLines    PurchaseLine[]
+  expenses         Expense[]
+  fixedAssets      FixedAsset[]
+  whtEntries       WhtEntry[]
+  taxPeriods       TaxPeriod[]
+  orgTaxPayments   OrgTaxPayment[]
+  citAdjustments   CitAdjustment[]
+  attachments      Attachment[]
 }
 
 model Membership {
@@ -296,4 +309,315 @@ model AuditLog {
   createdAt      DateTime     @default(now())
 
   @@index([organisationId, createdAt])
+}
+
+enum TaxType {
+  VAT
+  SSCL
+  WHT
+  CIT
+}
+
+enum RuleStatus {
+  ENACTED
+  PROPOSED
+  NEEDS_VERIFICATION
+}
+
+enum VatTreatment {
+  STANDARD
+  ZERO_RATED
+  EXEMPT
+  OUT_OF_SCOPE
+}
+
+enum SsclActivity {
+  IMPORT
+  MANUFACTURE
+  SERVICE
+  WHOLESALE_RETAIL
+  DISTRIBUTOR
+  EXEMPT
+  NOT_APPLICABLE
+}
+
+enum InputVatStatus {
+  CLAIMABLE
+  NOT_CLAIMABLE
+  APPORTION
+}
+
+enum Deductibility {
+  FULL
+  NONE
+  PARTIAL
+}
+
+enum WhtDirection {
+  DEDUCTED_BY_US
+  DEDUCTED_FROM_US
+}
+
+enum PeriodStatus {
+  OPEN
+  IN_REVIEW
+  REVIEWED
+  FILED
+  LOCKED
+}
+
+enum DocStatus {
+  DRAFT
+  POSTED
+  VOID
+}
+
+model TaxRuleSet {
+  organisation   Organisation? @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  id             String        @id @default(cuid())
+  organisationId String?
+  countryCode    String
+  taxType        TaxType
+  code           String // e.g. "LK_VAT_STANDARD", "LK_SSCL", "LK_WHT", "LK_CIT"
+  version        Int
+  status         RuleStatus
+  effectiveFrom  DateTime      @db.Date
+  effectiveTo    DateTime?     @db.Date
+  params         Json // validated by Zod schema for this taxType (src/lib/rules/schemas.ts)
+  sourceUrl      String?
+  sourceNote     String?
+  verifiedBy     String? // name/role of person who verified
+  verifiedAt     DateTime?
+  createdAt      DateTime      @default(now())
+  whtEntries     WhtEntry[]
+
+  @@unique([countryCode, code, version, organisationId])
+  @@index([taxType, effectiveFrom])
+  @@index([organisationId])
+}
+
+model Party {
+  organisation     Organisation      @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  id               String            @id @default(cuid())
+  organisationId   String
+  name             String
+  isCustomer       Boolean           @default(false)
+  isSupplier       Boolean           @default(false)
+  tin              String?
+  vatNumber        String?
+  resident         Boolean           @default(true)
+  isIndividual     Boolean           @default(false)
+  email            String?
+  salesInvoices    SalesInvoice[]
+  purchaseInvoices PurchaseInvoice[]
+  whtEntries       WhtEntry[]
+
+  @@unique([organisationId, id])
+  @@index([organisationId])
+}
+
+model SalesInvoice {
+  organisation     Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  id               String       @id @default(cuid())
+  organisationId   String
+  partyId          String
+  number           String
+  issueDate        DateTime     @db.Date // VAT tax point (v1 simplification — see 6.1)
+  status           DocStatus    @default(DRAFT)
+  isCreditNote     Boolean      @default(false)
+  pricesIncludeVat Boolean      @default(false)
+  lines            SalesLine[]
+  netTotal         Decimal      @db.Decimal(16, 2)
+  vatTotal         Decimal      @db.Decimal(16, 2)
+  grossTotal       Decimal      @db.Decimal(16, 2)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  party            Party        @relation(fields: [organisationId, partyId], references: [organisationId, id], onDelete: Restrict)
+
+  @@unique([organisationId, number])
+  @@unique([organisationId, id])
+  @@index([organisationId, issueDate])
+  @@index([organisationId, partyId])
+}
+
+model SalesLine {
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  organisationId String
+  id             String       @id @default(cuid())
+  invoiceId      String
+  description    String
+  quantity       Decimal      @db.Decimal(14, 3)
+  unitPrice      Decimal      @db.Decimal(16, 2)
+  net            Decimal      @db.Decimal(16, 2)
+  vatTreatment   VatTreatment
+  vatRate        Decimal      @db.Decimal(7, 4) // snapshot of the rule used
+  vat            Decimal      @db.Decimal(16, 2)
+  ssclActivity   SsclActivity
+  ruleSetIds     String[] // which rule versions produced the numbers
+  invoice        SalesInvoice @relation(fields: [organisationId, invoiceId], references: [organisationId, id], onDelete: Cascade)
+
+  @@index([organisationId, invoiceId])
+}
+
+model PurchaseInvoice {
+  organisation      Organisation   @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  id                String         @id @default(cuid())
+  organisationId    String
+  partyId           String
+  supplierInvoiceNo String
+  invoiceDate       DateTime       @db.Date
+  isImport          Boolean        @default(false)
+  customsDeclDate   DateTime?      @db.Date
+  status            DocStatus      @default(DRAFT)
+  isDebitNote       Boolean        @default(false)
+  lines             PurchaseLine[]
+  netTotal          Decimal        @db.Decimal(16, 2)
+  vatTotal          Decimal        @db.Decimal(16, 2)
+  grossTotal        Decimal        @db.Decimal(16, 2)
+  claimedInPeriodId String? // VAT period where input VAT was claimed
+  party             Party          @relation(fields: [organisationId, partyId], references: [organisationId, id], onDelete: Restrict)
+  claimedInPeriod   TaxPeriod?     @relation(fields: [organisationId, claimedInPeriodId], references: [organisationId, id], onDelete: Restrict)
+
+  @@unique([organisationId, id])
+  @@index([organisationId, invoiceDate])
+  @@index([organisationId, partyId])
+  @@index([organisationId, claimedInPeriodId])
+}
+
+model PurchaseLine {
+  organisation   Organisation    @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  organisationId String
+  id             String          @id @default(cuid())
+  invoiceId      String
+  description    String
+  net            Decimal         @db.Decimal(16, 2)
+  vat            Decimal         @db.Decimal(16, 2)
+  inputVatStatus InputVatStatus
+  isCapitalAsset Boolean         @default(false)
+  deductibility  Deductibility   @default(FULL)
+  deductiblePct  Decimal?        @db.Decimal(5, 2)
+  invoice        PurchaseInvoice @relation(fields: [organisationId, invoiceId], references: [organisationId, id], onDelete: Cascade)
+
+  @@index([organisationId, invoiceId])
+}
+
+model Expense {
+  organisation   Organisation  @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  id             String        @id @default(cuid())
+  organisationId String
+  date           DateTime      @db.Date
+  category       String
+  description    String?
+  amount         Decimal       @db.Decimal(16, 2)
+  deductibility  Deductibility @default(FULL)
+  deductiblePct  Decimal?      @db.Decimal(5, 2)
+
+  @@index([organisationId, date])
+}
+
+model FixedAsset {
+  organisation     Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  id               String       @id @default(cuid())
+  organisationId   String
+  name             String
+  assetClass       String // maps to capital-allowance rule params
+  cost             Decimal      @db.Decimal(16, 2)
+  dateInUse        DateTime     @db.Date
+  disposedOn       DateTime?    @db.Date
+  disposalProceeds Decimal?     @db.Decimal(16, 2)
+
+  @@index([organisationId])
+}
+
+model WhtEntry {
+  organisation        Organisation   @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  id                  String         @id @default(cuid())
+  organisationId      String
+  direction           WhtDirection
+  partyId             String
+  paymentDate         DateTime       @db.Date
+  category            String // key in WHT rule params, e.g. "DIVIDEND", "INTEREST", "SERVICE_FEE_RESIDENT_INDIVIDUAL"
+  gross               Decimal        @db.Decimal(16, 2)
+  rate                Decimal        @db.Decimal(7, 4)
+  wht                 Decimal        @db.Decimal(16, 2)
+  net                 Decimal        @db.Decimal(16, 2)
+  certificateNo       String?
+  ruleSetId           String
+  remittedInPaymentId String?
+  party               Party          @relation(fields: [organisationId, partyId], references: [organisationId, id], onDelete: Restrict)
+  remittedInPayment   OrgTaxPayment? @relation(fields: [organisationId, remittedInPaymentId], references: [organisationId, id], onDelete: Restrict)
+  ruleSet             TaxRuleSet     @relation(fields: [ruleSetId], references: [id], onDelete: Restrict)
+
+  @@index([organisationId, paymentDate])
+  @@index([organisationId, partyId])
+  @@index([organisationId, remittedInPaymentId])
+}
+
+model TaxPeriod {
+  organisation     Organisation      @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  id               String            @id @default(cuid())
+  organisationId   String
+  taxType          TaxType
+  periodStart      DateTime          @db.Date
+  periodEnd        DateTime          @db.Date
+  label            String // "2026-11", "2026 Q3", "YA 2026/27"
+  status           PeriodStatus      @default(OPEN)
+  computation      Json? // frozen snapshot when REVIEWED/FILED (inputs, rule versions, results)
+  reviewedById     String?
+  reviewedAt       DateTime?
+  filedAt          DateTime?
+  filingRef        String? // IRD acknowledgement / reference
+  purchasesClaimed PurchaseInvoice[]
+  payments         OrgTaxPayment[]
+  citAdjustments   CitAdjustment[]
+
+  @@unique([organisationId, taxType, periodStart])
+  @@unique([organisationId, id])
+}
+
+model OrgTaxPayment {
+  organisation    Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  id              String       @id @default(cuid())
+  organisationId  String
+  taxType         TaxType
+  periodId        String?
+  paidOn          DateTime     @db.Date
+  amount          Decimal      @db.Decimal(16, 2)
+  reference       String?
+  note            String? // e.g. "CIT instalment 2 YA 2026/27"
+  period          TaxPeriod?   @relation(fields: [organisationId, periodId], references: [organisationId, id], onDelete: Restrict)
+  remittedEntries WhtEntry[]
+
+  @@unique([organisationId, id])
+  @@index([organisationId, periodId])
+}
+
+model CitAdjustment {
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  id             String       @id @default(cuid())
+  organisationId String
+  periodId       String
+  kind           String // "ADD_BACK" | "DEDUCTION" | "EXEMPT_INCOME" | "LOSS_BF" | "OTHER"
+  description    String
+  amount         Decimal      @db.Decimal(16, 2)
+  period         TaxPeriod    @relation(fields: [organisationId, periodId], references: [organisationId, id], onDelete: Restrict)
+
+  @@index([organisationId, periodId])
+}
+
+model Attachment {
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  id             String       @id @default(cuid())
+  organisationId String
+  ownerType      String // "SalesInvoice" | "PurchaseInvoice" | "WhtEntry" | ...
+  ownerId        String
+  storageKey     String // private object key, never a public URL
+  fileName       String
+  mimeType       String
+  sizeBytes      Int
+  sha256         String
+  uploadedById   String
+  createdAt      DateTime     @default(now())
+
+  @@index([organisationId, ownerType, ownerId])
 }
