@@ -7,9 +7,12 @@ export default clerkMiddleware(
   async (auth, request) => {
     const { pathname } = request.nextUrl;
     const publicPaths = ["/sign-in", "/sign-up", "/__clerk"];
+    const legalPages = ["/privacy", "/terms", "/dpa", "/sub-processors"];
     if (
       pathname === "/" ||
       pathname === "/api/cron/compliance" ||
+      pathname === "/api/cron/privacy" ||
+      legalPages.includes(pathname) ||
       /^\/b\/[a-z0-9-]{1,80}\/invites\/accept$/.test(pathname) ||
       publicPaths.some((path) => pathname === path || pathname.startsWith(`${path}/`))
     ) {

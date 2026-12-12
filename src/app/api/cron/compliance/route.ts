@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { savedSmtpSettings } from "@/lib/business/smtp";
 import { calendarLabels, calendarWriteRoles, loadCalendarMonth } from "@/server/business/calendar";
 import { sendBusinessMail } from "@/server/business/invite-delivery";
+import { activeOrganisation } from "@/lib/business/retention";
 import { vatToday } from "@/server/business/vat";
 
 export const maxDuration = 300;
@@ -25,7 +26,10 @@ export async function GET(request: Request) {
   }));
   const months = [...new Set(targets.map(({ date }) => date.slice(0, 7)))];
   const organisations = await prisma.organisation.findMany({
-    where: { memberships: { some: { role: { in: [...calendarWriteRoles] } } } },
+    where: {
+      ...activeOrganisation(),
+      memberships: { some: { role: { in: [...calendarWriteRoles] } } },
+    },
   });
   const counts = { sent: 0, failed: 0, unconfigured: 0 };
   for (const org of organisations) {

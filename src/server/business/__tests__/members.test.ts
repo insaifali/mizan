@@ -93,7 +93,10 @@ it("keeps unverified addresses out and searches only unspent, unexpired invitati
     ],
   });
   const tx = {
-    organisation: { findUnique: vi.fn().mockResolvedValue({ id: "org" }) },
+    organisation: {
+      findUnique: vi.fn().mockResolvedValue({ id: "org" }),
+      findFirst: vi.fn().mockResolvedValue({ id: "org" }),
+    },
     invitation: { findFirst: vi.fn().mockResolvedValue(null), updateMany: vi.fn() },
   };
   fixture.transaction.mockImplementation((operation) => operation(tx));

@@ -274,6 +274,11 @@ model Organisation {
   attachments      Attachment[]
   calendarPayments CalendarPayment[]
   calendarReminders CalendarReminder[]
+  deletionRequestedAt DateTime?
+  purgeStartedAt DateTime?
+  retentionHold Boolean @default(false)
+
+  @@index([deletionRequestedAt])
 }
 
 model Membership {

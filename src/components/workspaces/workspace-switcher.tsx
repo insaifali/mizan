@@ -58,14 +58,17 @@ export function WorkspaceSwitcher({ hasPersonal, memberships, activeSlug, iconOn
             {!activeSlug && <Check className="ml-auto" aria-label="Current workspace" />}
           </DropdownMenuItem>
         )}
-        {memberships.map(({ organisation }) => (
+        {memberships.map(({ organisation, archived }) => (
           <DropdownMenuItem
             key={organisation.slug}
             className="min-h-11"
             onSelect={() => startTransition(() => switchWorkspace(organisation.slug))}
           >
             <Building2 />
-            <span className="truncate">{organisation.legalName}</span>
+            <span className="truncate">
+              {organisation.legalName}
+              {archived && " (archived)"}
+            </span>
             {organisation.slug === activeSlug && (
               <Check className="ml-auto" aria-label="Current workspace" />
             )}

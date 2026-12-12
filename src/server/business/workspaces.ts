@@ -1,5 +1,7 @@
 "use server";
 
+import { businessPrivacy } from "@/lib/business/workspaces";
+
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import {
@@ -9,7 +11,7 @@ import {
 } from "@/lib/business/workspaces";
 import { prisma } from "@/lib/db";
 import { writeAudit } from "@/server/audit";
-import { requireMembership, requireUser } from "@/server/auth";
+import { getWorkspaceMemberships, requireMembership, requireUser } from "@/server/auth";
 
 type FormState = { error?: string; values?: Record<string, string> };
 
@@ -103,6 +105,9 @@ export async function switchWorkspace(orgSlug: string | null) {
     redirect("/dashboard");
   }
 
+  const memberships = await getWorkspaceMemberships();
+  const membership = memberships.find(({ organisation }) => organisation.slug === orgSlug);
+  if (membership?.archived) redirect(businessPrivacy(membership.organisation.slug));
   const { organisationId, organisation } = await requireMembership(orgSlug);
   await prisma.user.update({ where: { id: user.id }, data: { defaultWorkspace: organisationId } });
   redirect(businessDashboard(organisation.slug));

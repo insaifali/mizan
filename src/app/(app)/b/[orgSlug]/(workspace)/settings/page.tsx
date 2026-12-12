@@ -92,6 +92,14 @@ export default async function BusinessSettings({ params }: PageProps<"/b/[orgSlu
       {role === "OWNER" && (
         <InviteEmailForm slug={orgSlug} settings={smtp.success ? smtp.data : null} />
       )}
+      {role === "OWNER" && (
+        <section className="panel max-w-3xl space-y-3 p-5">
+          <h2 className="text-xl font-medium">Data &amp; privacy</h2>
+          <Button asChild variant="outline">
+            <Link href={`/b/${orgSlug}/settings/privacy`}>Manage organisation data</Link>
+          </Button>
+        </section>
+      )}
       {canReveal && (tin || vatNumber) && <RevealIdentifiers slug={orgSlug} />}
     </div>
   );

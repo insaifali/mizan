@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 
 const limits = {
   export: { count: 30, seconds: 60 },
+  organisationExport: { count: 3, seconds: 600 },
   upload: { count: 20, seconds: 600 },
   finalizeUpload: { count: 20, seconds: 600 },
   attachmentDownload: { count: 60, seconds: 60 },

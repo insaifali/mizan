@@ -35,11 +35,16 @@ export const businessWorkspaceSchema = z
 
 export type WorkspaceMembership = {
   organisationId: string;
+  archived?: boolean;
   organisation: { slug: string; legalName: string };
 };
 
 export function businessDashboard(slug: string) {
   return `/b/${slug}/dashboard`;
+}
+
+export function businessPrivacy(slug: string) {
+  return `/b/${slug}/settings/privacy`;
 }
 
 export function workspaceDestination(
@@ -51,9 +56,16 @@ export function workspaceDestination(
   const preferred = memberships.find(
     ({ organisationId }) => organisationId === user.defaultWorkspace,
   );
-  if (preferred) return businessDashboard(preferred.organisation.slug);
+  if (preferred)
+    return preferred.archived
+      ? businessPrivacy(preferred.organisation.slug)
+      : businessDashboard(preferred.organisation.slug);
   if (user.hasPersonal) return "/dashboard";
 
   const first = memberships[0];
-  return first ? businessDashboard(first.organisation.slug) : "/onboarding?add=business";
+  return first
+    ? first.archived
+      ? businessPrivacy(first.organisation.slug)
+      : businessDashboard(first.organisation.slug)
+    : "/onboarding?add=business";
 }

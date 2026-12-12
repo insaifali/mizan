@@ -16,6 +16,7 @@ import { businessDashboard, organisationSlug } from "@/lib/business/workspaces";
 import { requireMembership, requireUser } from "@/server/auth";
 import { writeAudit } from "@/server/audit";
 import { deliverInvitation, inviteLink } from "./invite-delivery";
+import { activeOrganisation } from "@/lib/business/retention";
 import { lockAsOwner, lockOrganisation } from "./organisation-lock";
 
 const DAY = 86_400_000;
@@ -111,7 +112,7 @@ export async function inspectBusinessInvitation(orgSlug: string, form: FormData)
   const token = inviteToken.safeParse(form.get("token"));
   if (!token.success || !organisationSlug.safeParse(orgSlug).success) return null;
   const org = await prisma.organisation.findUnique({
-    where: { slug: orgSlug },
+    where: { slug: orgSlug, ...activeOrganisation() },
     select: { id: true, legalName: true },
   });
   if (!org) return null;
@@ -146,12 +147,19 @@ export async function acceptBusinessInvitation(
   // Acceptance bootstraps membership using the verified email and scoped token.
   const accepted = await prisma.$transaction(async (tx) => {
     const org = await tx.organisation.findUnique({
-      where: { slug: orgSlug },
+      where: { slug: orgSlug, ...activeOrganisation() },
       select: { id: true },
     });
     if (!org) return false;
     const organisationId = org.id;
     await lockOrganisation(tx, organisationId);
+    if (
+      !(await tx.organisation.findFirst({
+        where: { id: organisationId, ...activeOrganisation() },
+        select: { id: true },
+      }))
+    )
+      return false;
     const now = new Date();
     const active = {
       organisationId,

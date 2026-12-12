@@ -1,11 +1,12 @@
 import "server-only";
 import { notFound } from "next/navigation";
 import type { Role } from "@/generated/prisma/enums";
+import { activeOrganisation } from "@/lib/business/retention";
 import type { Prisma } from "@/generated/prisma/client";
 
-export async function lockOrganisation(tx: Prisma.TransactionClient, organisationId: string) {
-  await tx.$queryRaw`SELECT "id" FROM "Organisation" WHERE "id" = ${organisationId} FOR UPDATE`;
-}
+import { lockOrganisation } from "./organisation-row-lock";
+
+export { lockOrganisation };
 
 export async function lockForRoles(
   tx: Prisma.TransactionClient,
@@ -15,7 +16,7 @@ export async function lockForRoles(
 ) {
   await lockOrganisation(tx, organisationId);
   const membership = await tx.membership.findFirst({
-    where: { organisationId, userId, role: { in: [...roles] } },
+    where: { organisationId, userId, role: { in: [...roles] }, organisation: activeOrganisation() },
     select: { id: true },
   });
   if (!membership) notFound();

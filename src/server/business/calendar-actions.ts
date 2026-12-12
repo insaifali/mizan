@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { writeAudit } from "@/server/audit";
 import { requireMembership, requireUser } from "@/server/auth";
 import { calendarWriteRoles, loadCalendarMonth } from "./calendar";
+import { lockForRoles } from "./organisation-lock";
 import { vatToday } from "./vat";
 
 export async function markCalendarPaid(slug: string, month: string, key: string) {
@@ -25,6 +26,7 @@ export async function markCalendarPaid(slug: string, month: string, key: string)
     return;
 
   await prisma.$transaction(async (tx) => {
+    await lockForRoles(tx, organisationId, user.id, calendarWriteRoles);
     const { count } = await tx.calendarPayment.createMany({
       data: { organisationId, obligationKey: item.key },
       skipDuplicates: true,

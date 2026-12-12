@@ -18,6 +18,7 @@ import { requireMembership, requireUser } from "@/server/auth";
 import { attachmentMime } from "./attachment-content";
 import { attachmentOwnerDetails } from "./attachment-data";
 import { attachmentStorage } from "./attachment-storage";
+import { lockForRoles } from "./organisation-lock";
 import { assertOpenPeriods, BusinessDocumentError } from "./period-lock";
 
 const uploadInput = z.object({
@@ -130,6 +131,7 @@ export async function finishAttachmentUpload(slug: string, input: unknown) {
     stored = true;
     await prisma.$transaction(
       async (tx) => {
+        await lockForRoles(tx, organisationId, user.id, DOCUMENT_WRITERS);
         const current = await attachmentOwnerDetails(organisationId, document, tx);
         if (!current) throw new BusinessDocumentError("This document is unavailable.");
         await assertOpenPeriods(

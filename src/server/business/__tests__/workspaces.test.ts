@@ -61,7 +61,7 @@ describe("workspace redirects", () => {
     findMany.mockResolvedValue([member]);
     await expect(GET()).rejects.toThrow("redirect:/b/owned-business/dashboard");
     expect(findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { userId: "signed-in-user" } }),
+      expect.objectContaining({ where: expect.objectContaining({ userId: "signed-in-user" }) }),
     );
   });
 });
@@ -72,8 +72,24 @@ describe("membership and workspace switching", () => {
     await expect(switchWorkspace("other-business")).rejects.toThrow("not found");
     expect(findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { userId: "signed-in-user", organisation: { slug: "other-business" } },
+        where: {
+          userId: "signed-in-user",
+          organisation: expect.objectContaining({ slug: "other-business", purgeStartedAt: null }),
+        },
       }),
+    );
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("opens only the privacy page for an archived workspace", async () => {
+    findMany.mockResolvedValue([
+      {
+        ...member,
+        organisation: { ...member.organisation, deletionRequestedAt: new Date(0) },
+      },
+    ]);
+    await expect(switchWorkspace("owned-business")).rejects.toThrow(
+      "redirect:/b/owned-business/settings/privacy",
     );
     expect(update).not.toHaveBeenCalled();
   });
