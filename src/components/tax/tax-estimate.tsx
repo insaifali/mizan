@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CircleHelp } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Label } from "@/components/ui/label";
 import {
   calculateAnnualTax,
@@ -320,9 +320,8 @@ export function TaxEstimate({
       >
         <div className="grid min-w-0 flex-1 gap-2 sm:max-w-sm">
           <Label htmlFor="expected-income">Expected annual income ({profile.currency})</Label>
-          <Input
+          <AmountInput
             id="expected-income"
-            inputMode="decimal"
             autoComplete="off"
             value={expected}
             placeholder={sameCurrency ? money(projectedIncome) : "Enter an amount"}
@@ -330,7 +329,7 @@ export function TaxEstimate({
             aria-describedby={
               hasOverride && !parsed.success ? "projection-error" : "projection-hint"
             }
-            onChange={(event) => setExpected(event.target.value)}
+            onValueChange={setExpected}
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">

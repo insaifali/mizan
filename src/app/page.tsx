@@ -68,6 +68,20 @@ export default function HomePage() {
             ))}
           </ul>
         </section>
+        <footer className="flex flex-wrap gap-4 px-2 pb-3 text-sm text-muted-foreground">
+          <Link className="underline" href="/privacy">
+            Privacy
+          </Link>
+          <Link className="underline" href="/terms">
+            Terms
+          </Link>
+          <Link className="underline" href="/dpa">
+            DPA template
+          </Link>
+          <Link className="underline" href="/sub-processors">
+            Sub-processors
+          </Link>
+        </footer>
       </div>
     </main>
   );

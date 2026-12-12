@@ -4,6 +4,7 @@ import { useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode 
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -130,10 +131,9 @@ function RecordForm({
               <div className="grid grid-cols-2 gap-3">
                 <div className="grid content-start gap-2">
                   <Label htmlFor="wealth-grams">Weight (g)</Label>
-                  <Input
+                  <AmountInput
                     id="wealth-grams"
                     name="grams"
-                    inputMode="decimal"
                     defaultValue={asset?.grams ?? ""}
                     required
                   />
@@ -141,12 +141,12 @@ function RecordForm({
                 {kind === "GOLD" ? (
                   <div className="grid gap-2">
                     <Label htmlFor="wealth-karat">Gold karat</Label>
-                    <Input
+                    <AmountInput
                       key="karat"
                       id="wealth-karat"
                       name="karat"
-                      inputMode="numeric"
-                      defaultValue={asset?.karat ?? ""}
+                      whole
+                      defaultValue={String(asset?.karat ?? "")}
                       placeholder="24"
                     />
                     <p className="text-xs text-muted-foreground">Leave blank for pure gold.</p>
@@ -154,11 +154,11 @@ function RecordForm({
                 ) : (
                   <div className="grid gap-2">
                     <Label htmlFor="wealth-purity">Silver purity</Label>
-                    <Input
+                    <AmountInput
                       key="purity"
                       id="wealth-purity"
                       name="purity"
-                      inputMode="decimal"
+                      grouped={false}
                       defaultValue={asset?.purity ?? ""}
                       placeholder="1.0000"
                     />
@@ -171,10 +171,9 @@ function RecordForm({
             ) : (
               <div className="grid gap-2">
                 <Label htmlFor="wealth-amount">Amount ({currency})</Label>
-                <Input
+                <AmountInput
                   id="wealth-amount"
                   name="amount"
-                  inputMode="decimal"
                   defaultValue={
                     editor.type === "asset" ? (asset?.amount ?? "") : (liability?.amount ?? "")
                   }

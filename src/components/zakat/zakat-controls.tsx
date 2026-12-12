@@ -13,6 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { dateAtUtcMidnight } from "@/lib/entries";
@@ -206,12 +207,7 @@ function PayZakat({
         <form onSubmit={submit} className="grid gap-3">
           <div className="grid gap-2">
             <Label htmlFor={`zakat-payment-${record.id}`}>Partial payment ({currency})</Label>
-            <Input
-              id={`zakat-payment-${record.id}`}
-              name="amount"
-              inputMode="decimal"
-              disabled={busy}
-            />
+            <AmountInput id={`zakat-payment-${record.id}`} name="amount" disabled={busy} />
           </div>
           {error && (
             <p role="alert" className="text-sm text-danger">

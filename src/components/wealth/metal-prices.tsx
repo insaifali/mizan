@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Label } from "@/components/ui/label";
 import { dateAtUtcMidnight } from "@/lib/entries";
 import { metalValue } from "@/lib/engines/zakat";
@@ -105,11 +105,11 @@ export function MetalPrices({
           <div className="grid grid-cols-2 gap-2">
             <div className="grid min-w-0 gap-2">
               <Label htmlFor="gold-price">24k gold / g</Label>
-              <Input id="gold-price" name="gold" inputMode="decimal" />
+              <AmountInput id="gold-price" name="gold" />
             </div>
             <div className="grid min-w-0 gap-2">
               <Label htmlFor="silver-price">Silver / g</Label>
-              <Input id="silver-price" name="silver" inputMode="decimal" />
+              <AmountInput id="silver-price" name="silver" />
             </div>
           </div>
           {error && (

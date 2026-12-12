@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TAX_PROFILES_PATH, draftTaxRules, type TaxProfileDraft } from "@/lib/tax-profiles";
@@ -128,22 +129,22 @@ export function ProfileEditor({
           </div>
           <div className="grid min-w-0 gap-2">
             <Label htmlFor="profile-month">Tax year start month</Label>
-            <Input
+            <AmountInput
               id="profile-month"
-              inputMode="numeric"
+              whole
               value={draft.yearStartMonth}
               required
-              onChange={(event) => update("yearStartMonth", event.target.value)}
+              onValueChange={(value) => update("yearStartMonth", value)}
             />
           </div>
           <div className="grid min-w-0 gap-2">
             <Label htmlFor="profile-day">Tax year start day</Label>
-            <Input
+            <AmountInput
               id="profile-day"
-              inputMode="numeric"
+              whole
               value={draft.yearStartDay}
               required
-              onChange={(event) => update("yearStartDay", event.target.value)}
+              onValueChange={(value) => update("yearStartDay", value)}
             />
           </div>
           <div className="grid min-w-0 gap-2">
@@ -169,12 +170,11 @@ export function ProfileEditor({
           </div>
           <div className="col-span-2 grid gap-2">
             <Label htmlFor="profile-relief">Tax-free personal relief</Label>
-            <Input
+            <AmountInput
               id="profile-relief"
-              inputMode="decimal"
               value={draft.personalRelief}
               required
-              onChange={(event) => update("personalRelief", event.target.value)}
+              onValueChange={(value) => update("personalRelief", value)}
             />
           </div>
           <div className="col-span-2 grid gap-2">
@@ -256,22 +256,19 @@ export function ProfileEditor({
                       {bracket.width === null ? (
                         <span className="px-1 text-muted-foreground">Balance</span>
                       ) : (
-                        <Input
+                        <AmountInput
                           value={bracket.width}
-                          inputMode="decimal"
                           aria-label={`Bracket ${index + 1} width`}
-                          onChange={(event) => updateBracket(index, "width", event.target.value)}
+                          onValueChange={(value) => updateBracket(index, "width", value)}
                         />
                       )}
                     </td>
                     <td className="px-1 py-1">
-                      <Input
+                      <AmountInput
                         value={bracket.ratePercent}
-                        inputMode="decimal"
+                        grouped={false}
                         aria-label={`Bracket ${index + 1} rate (%)`}
-                        onChange={(event) =>
-                          updateBracket(index, "ratePercent", event.target.value)
-                        }
+                        onValueChange={(value) => updateBracket(index, "ratePercent", value)}
                       />
                     </td>
                     <td>

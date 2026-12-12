@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { z } from "zod";
-import { Input } from "@/components/ui/input";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Label } from "@/components/ui/label";
 import { calculateAnnualTax } from "@/lib/engines/tax";
 import { formatMoney, formatRate } from "@/lib/money";
@@ -62,12 +62,7 @@ export function TaxPreview({ draft }: { draft: TaxProfileDraft }) {
       )}
       <div className="mt-4 grid gap-2">
         <Label htmlFor={id}>Sample annual income {currencyValid ? `(${currency})` : ""}</Label>
-        <Input
-          id={id}
-          inputMode="decimal"
-          value={income}
-          onChange={(event) => setIncome(event.target.value)}
-        />
+        <AmountInput id={id} value={income} onValueChange={setIncome} />
       </div>
       {estimate ? (
         <>

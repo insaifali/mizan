@@ -12,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { dateAtUtcMidnight } from "@/lib/entries";
@@ -238,10 +239,9 @@ export function TaxPayments({
                   </div>
                   <div className="grid min-w-0 gap-2">
                     <Label htmlFor="payment-amount">Amount ({currency})</Label>
-                    <Input
+                    <AmountInput
                       id="payment-amount"
                       name="amount"
-                      inputMode="decimal"
                       defaultValue={activePayment?.amount ?? ""}
                       required
                     />

@@ -31,3 +31,7 @@ npm-debug.log*
 /CLAUDE.md
 /SYSTEM.md
 /docs/PROMPTS.md
+
+# Browser test artifacts
+/playwright-report/
+/test-results/
