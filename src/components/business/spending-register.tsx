@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Input } from "@/components/ui/input";
 import {
   Sheet,
@@ -94,9 +95,9 @@ function DeductionFields({
       {value === "PARTIAL" && (
         <label className="grid gap-2 text-sm">
           Deductible percentage
-          <Input
+          <AmountInput
             name={name + "-pct"}
-            inputMode="decimal"
+            grouped={false}
             defaultValue={pct ?? ""}
             required
             maxLength={6}
@@ -232,9 +233,8 @@ function PurchaseForm({
             <div className="grid grid-cols-2 gap-2">
               <label className="grid min-w-0 gap-2 text-sm">
                 Amount before VAT ({currency})
-                <Input
+                <AmountInput
                   name={`net-${id}`}
-                  inputMode="decimal"
                   defaultValue={line?.net ?? ""}
                   maxLength={17}
                   required
@@ -242,9 +242,8 @@ function PurchaseForm({
               </label>
               <label className="grid min-w-0 gap-2 text-sm">
                 VAT on bill ({currency})
-                <Input
+                <AmountInput
                   name={`vat-${id}`}
-                  inputMode="decimal"
                   defaultValue={line?.vat ?? ""}
                   placeholder="0.00"
                   maxLength={17}
@@ -372,13 +371,7 @@ function ExpenseForm({
         </label>
         <label className="grid gap-2 text-sm">
           Amount ({currency})
-          <Input
-            name="amount"
-            inputMode="decimal"
-            defaultValue={current?.amount}
-            maxLength={17}
-            required
-          />
+          <AmountInput name="amount" defaultValue={current?.amount} maxLength={17} required />
         </label>
       </div>
       <label className="grid gap-2 text-sm">

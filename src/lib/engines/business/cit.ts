@@ -130,3 +130,7 @@ export function computeInstalments(input: {
 }): never {
   throw new RuleNeedsVerification(`CIT instalment formula for YA starting ${input.ya.start}`);
 }
+
+export function sumCitAmounts(amounts: Amount[]) {
+  return roundMoney(sum(amounts));
+}

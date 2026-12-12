@@ -8,7 +8,7 @@ export function TaxTabs({ slug }: { slug: string }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Business taxes" className="flex gap-2">
-      {["VAT", "SSCL"].map((tax) => {
+      {["VAT", "SSCL", "CIT"].map((tax) => {
         const href = `/b/${slug}/tax/${tax.toLowerCase()}`;
         const active = pathname === href || pathname.startsWith(`${href}/`);
         return (

@@ -6,7 +6,7 @@ import { z } from "zod";
 import { PrintReportButton } from "@/components/reports/report-actions";
 import { ProfileStatus } from "@/components/tax-profiles/profile-summary";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Label } from "@/components/ui/label";
 import { dateAtUtcMidnight } from "@/lib/entries";
 import { formatMoney, formatRate, type MoneyInput } from "@/lib/money";
@@ -70,14 +70,13 @@ export default async function TaxSummaryPage({
         >
           <div className="grid w-36 gap-2">
             <Label htmlFor="summary-year">Tax year starts in</Label>
-            <Input
+            <AmountInput
               id="summary-year"
               name="year"
-              type="number"
-              min={1000}
-              max={9998}
-              step={1}
-              defaultValue={period.year}
+              whole
+              maxLength={4}
+              pattern="(?!9999)[1-9][0-9]{3}"
+              defaultValue={String(period.year)}
               required
             />
           </div>

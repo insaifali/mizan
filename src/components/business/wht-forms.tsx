@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { whtMoney, type WhtActionState } from "@/lib/business/wht";
@@ -186,13 +187,12 @@ export function OutgoingWhtForm({
         </div>
         <div className="grid gap-2">
           <Label htmlFor={`${id}-gross`}>Gross amount before withholding</Label>
-          <Input
+          <AmountInput
             id={`${id}-gross`}
             required
             name="gross"
-            inputMode="decimal"
             value={gross}
-            onChange={(event) => setGross(event.target.value)}
+            onValueChange={setGross}
             placeholder="0.00"
           />
         </div>
@@ -277,21 +277,23 @@ export function IncomingWhtForm({
           ["certificate", "Certificate number", "text", ""],
           ["gross", "Gross amount on certificate", "text", ""],
           ["withheld", "Tax withheld on certificate", "text", ""],
-        ].map(([name, label, type, value]) => (
-          <div className="grid gap-2" key={name}>
-            <Label htmlFor={`${id}-${name}`}>{label}</Label>
-            <Input
-              required
-              name={name}
-              id={`${id}-${name}`}
-              type={type}
-              defaultValue={value}
-              max={type === "date" ? today : undefined}
-              maxLength={name === "certificate" ? 100 : undefined}
-              inputMode={name === "gross" || name === "withheld" ? "decimal" : undefined}
-            />
-          </div>
-        ))}
+        ].map(([name, label, type, value]) => {
+          const Field = name === "gross" || name === "withheld" ? AmountInput : Input;
+          return (
+            <div className="grid gap-2" key={name}>
+              <Label htmlFor={`${id}-${name}`}>{label}</Label>
+              <Field
+                required
+                name={name}
+                id={`${id}-${name}`}
+                type={type}
+                defaultValue={value}
+                max={type === "date" ? today : undefined}
+                maxLength={name === "certificate" ? 100 : undefined}
+              />
+            </div>
+          );
+        })}
       </fieldset>
       <Feedback state={state} />
       <Button disabled={pending} type="submit">

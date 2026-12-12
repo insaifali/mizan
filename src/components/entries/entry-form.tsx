@@ -12,6 +12,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { entrySelectClass, todayDateOnly } from "./entry-inputs";
@@ -173,11 +174,11 @@ export function EntryForm({
           <FormField
             control={form.control}
             name="amount"
-            render={({ field }) => (
+            render={({ field: { onChange, ...field } }) => (
               <FormItem>
                 <FormLabel>Amount ({currency})</FormLabel>
                 <FormControl>
-                  <Input required inputMode="decimal" placeholder="0.00" {...field} />
+                  <AmountInput required placeholder="0.00" {...field} onValueChange={onChange} />
                 </FormControl>
                 <FormMessage />
               </FormItem>

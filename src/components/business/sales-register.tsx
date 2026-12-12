@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Input } from "@/components/ui/input";
 import {
   Sheet,
@@ -472,9 +473,8 @@ function SaleEditor({
             <div className="grid min-w-0 grid-cols-2 gap-2">
               <label className="grid min-w-0 gap-2 text-sm">
                 Quantity
-                <Input
+                <AmountInput
                   name={`quantity-${position}`}
-                  inputMode="decimal"
                   defaultValue={line.quantity}
                   required
                   maxLength={15}
@@ -482,9 +482,8 @@ function SaleEditor({
               </label>
               <label className="grid min-w-0 gap-2 text-sm">
                 Unit price ({currency})
-                <Input
+                <AmountInput
                   name={`unitPrice-${position}`}
-                  inputMode="decimal"
                   defaultValue={line.unitPrice}
                   required
                   maxLength={17}

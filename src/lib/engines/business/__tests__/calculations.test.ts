@@ -383,6 +383,29 @@ describe("CIT worked examples", () => {
   }
   it("C1 calculates tax on LKR 12M", () =>
     expect(annual("12000000").grossTax.toString()).toBe("3600000"));
+  it("applies recorded adjustments and credits to the audited basis", () => {
+    const result = computeCit({
+      ya,
+      entityType: "COMPANY",
+      rule: cit,
+      streams: [
+        {
+          sectorCode: "STANDARD",
+          figures: { revenue: "20", expenses: [], accountingProfit: "10000" },
+          adjustments: [
+            { kind: "ADD_BACK", amount: "1000" },
+            { kind: "DEDUCTION", amount: "2000" },
+            { kind: "EXEMPT_INCOME", amount: "1000" },
+          ],
+        },
+      ],
+      credits: { wht: "100", instalments: "200" },
+    });
+    expect(result.breakdown[0].accountingProfit.toFixed(2)).toBe("10000.00");
+    expect(result.taxableIncome.toFixed(2)).toBe("8000.00");
+    expect(result.balancePayable.toFixed(2)).toBe("2100.00");
+  });
+
   it("C2 deducts WHT and instalments", () =>
     expect(
       annual("12000000", { wht: "320000", instalments: "2000000" }).balancePayable.toString(),
