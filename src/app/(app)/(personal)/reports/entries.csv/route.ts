@@ -1,3 +1,4 @@
+import { allowOperation, rateLimitResponse } from "@/server/operation-limit";
 import { prisma } from "@/lib/db";
 import { dateAtUtcMidnight } from "@/lib/entries";
 import { entriesCsv, reportDatesSchema } from "@/lib/reports";
@@ -14,6 +15,7 @@ export async function GET(request: Request) {
     });
   }
   const { from, to } = dates.data;
+  if (!(await allowOperation(user.id, null, "export"))) return rateLimitResponse("export");
   const rows = await prisma.transaction.findMany({
     where: { userId: user.id, date: { gte: dateAtUtcMidnight(from), lte: dateAtUtcMidnight(to) } },
     orderBy: [{ date: "asc" }, { createdAt: "asc" }, { id: "asc" }],

@@ -1,3 +1,4 @@
+import { allowOperation, rateLimitResponse } from "@/server/operation-limit";
 import { redirect } from "next/navigation";
 import { isFrozen, periodHref } from "@/lib/business/period-workflow";
 import { getPeriodRecord } from "@/server/business/period-data";
@@ -23,10 +24,12 @@ export async function GET(
   const record = await getPeriodRecord(orgSlug, "SSCL", period.start);
   if (record.existing && isFrozen(record.existing.status))
     redirect(`${periodHref(orgSlug, "SSCL", period.start)}/snapshot.csv`);
+  const user = await requireUser();
+  if (!(await allowOperation(user.id, organisationId, "export")))
+    return rateLimitResponse("export");
   const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
   if (!result || !rateRule)
     return new Response("SSCL rates need verification for this quarter.", { status: 409, headers });
-  const user = await requireUser();
   const amount = (value: string) => ({ amount: value });
   const hasImports = result.breakdown.some((row) => row.activity === "IMPORT" && row.sales.length);
   const csv = encodeVatCsv([

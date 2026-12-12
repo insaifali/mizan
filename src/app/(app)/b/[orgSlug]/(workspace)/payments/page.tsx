@@ -155,6 +155,12 @@ export default async function PaymentsPage({
                 <li key={row.id} className="grid gap-2 py-3 md:grid-cols-[minmax(0,1fr)_auto]">
                   <div className="wrap-anywhere">
                     <p className="font-medium">{row.party.name}</p>
+                    <Link
+                      className="inline-flex min-h-11 items-center text-sm underline"
+                      href={`/b/${orgSlug}/attachments/payments/${row.id}`}
+                    >
+                      Attachments
+                    </Link>
                     <p className="text-sm text-muted-foreground">
                       {vatDate(whtIso(row.paymentDate))} · {row.label}
                     </p>
@@ -230,6 +236,12 @@ export default async function PaymentsPage({
               <li key={row.id} className="flex flex-wrap justify-between gap-2 py-3">
                 <div className="min-w-0 wrap-anywhere">
                   <p className="font-medium">{row.party.name}</p>
+                  <Link
+                    className="inline-flex min-h-11 items-center text-sm underline"
+                    href={`/b/${orgSlug}/attachments/payments/${row.id}`}
+                  >
+                    Attachments
+                  </Link>
                   <p className="text-sm text-muted-foreground">
                     {row.certificateNo} · {vatDate(row.paymentDate)}
                   </p>

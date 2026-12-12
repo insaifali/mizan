@@ -3,8 +3,6 @@ import { requireMembership } from "@/server/auth";
 
 const sections = {
   sales: "Sales",
-  calendar: "Calendar",
-  reports: "Reports",
 };
 
 export default async function BusinessSection({ params }: PageProps<"/b/[orgSlug]/[section]">) {

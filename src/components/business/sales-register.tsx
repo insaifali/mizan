@@ -201,6 +201,12 @@ export function SalesRegister({
             )}
           {editor?.mode === "view" && (
             <div className="grid gap-4 px-4 pb-5">
+              <Link
+                className="inline-flex min-h-11 items-center justify-self-start underline"
+                href={`/b/${slug}/attachments/sales/${editor.row.id}`}
+              >
+                Attachments
+              </Link>
               <div className="flex flex-wrap justify-between gap-3">
                 <div>
                   <p className="font-medium wrap-anywhere">{editor.row.party.name}</p>

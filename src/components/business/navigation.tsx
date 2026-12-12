@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   Boxes,
   CalendarDays,
+  ChevronRight,
   ClipboardList,
   FileText,
   HandCoins,
@@ -43,7 +44,15 @@ const links = [
   { path: "settings", label: "Settings", icon: Settings },
 ];
 
-export function BusinessNavigation({ slug, mobile = false }: { slug: string; mobile?: boolean }) {
+export function BusinessNavigation({
+  slug,
+  mobile = false,
+  collapsed = false,
+}: {
+  slug: string;
+  mobile?: boolean;
+  collapsed?: boolean;
+}) {
   const current = usePathname();
   const items = links.map(({ path, label, icon }) => {
     const href = `/b/${slug}/${path}`;
@@ -82,16 +91,53 @@ export function BusinessNavigation({ slug, mobile = false }: { slug: string; mob
           aria-label={label}
           aria-current={active ? "page" : undefined}
           className={cn(
-            "flex min-h-11 items-center justify-center gap-3 rounded-full px-3 text-sm font-medium lg:justify-start",
+            "flex min-h-11 items-center justify-center gap-3 rounded-full px-3 text-sm font-medium",
+            !collapsed && "lg:justify-start",
             active
               ? "bg-primary text-primary-foreground"
               : "text-muted-foreground hover:bg-panel-raised hover:text-foreground",
           )}
         >
-          <Icon size={18} strokeWidth={1.75} />
-          <span className="hidden lg:inline">{label}</span>
+          <Icon size={18} strokeWidth={1.75} className="shrink-0" />
+          {!collapsed && <span className="hidden lg:inline">{label}</span>}
         </Link>
       ))}
+    </nav>
+  );
+}
+
+export function BusinessBreadcrumb({ slug, name }: { slug: string; name: string }) {
+  const pathname = usePathname();
+  const base = `/b/${slug}`;
+  const [section, subpage, detail] = pathname.slice(base.length + 1).split("/");
+  const page =
+    section === "attachments"
+      ? "Attachments"
+      : section === "settings" && subpage === "members"
+        ? "Members"
+        : section === "payments" && subpage === "certificates"
+          ? "Withholding certificate"
+          : section === "reports" && subpage === "cit"
+            ? "CIT computation"
+            : section === "tax" && subpage === "periods" && detail
+              ? "Period workflow"
+              : section === "tax" && subpage && ["vat", "sscl", "cit"].includes(subpage)
+                ? subpage.toUpperCase()
+                : (links.find((link) => link.path === section)?.label ?? "Dashboard");
+
+  return (
+    <nav aria-label="Breadcrumb" className="ml-1 flex min-w-0 items-center gap-2 text-sm">
+      <Link
+        href={`${base}/dashboard`}
+        title={name}
+        className="min-w-0 truncate text-muted-foreground hover:text-foreground"
+      >
+        {name}
+      </Link>
+      <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+      <span aria-current="page" className="min-w-0 truncate font-medium">
+        {page}
+      </span>
     </nav>
   );
 }

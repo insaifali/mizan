@@ -106,7 +106,14 @@ export async function saveOrganisationSettings(
           "Could not encrypt the identifiers. Check the server’s business encryption key configuration.",
       };
     }
-    const { tin: oldTin, vatNumber: oldVat, ...before } = current;
+    const {
+      tin: oldTin,
+      vatNumber: oldVat,
+      citSectorCode,
+      vatRegistered,
+      vatFrequency: previousFrequency,
+      ssclRegistered,
+    } = current;
     await tx.organisation.update({
       where: { id: organisationId },
       data: { ...next, ...identifiers },
@@ -118,9 +125,20 @@ export async function saveOrganisationSettings(
       action: "update",
       entityType: "Organisation",
       entityId: organisationId,
-      before: { ...before, tinOnFile: Boolean(oldTin), vatNumberOnFile: Boolean(oldVat) },
+      before: {
+        citSectorCode,
+        vatRegistered,
+        vatFrequency: previousFrequency,
+        ssclRegistered,
+        tinOnFile: Boolean(oldTin),
+        vatNumberOnFile: Boolean(oldVat),
+      },
       after: {
-        ...next,
+        citSectorCode: next.citSectorCode,
+        vatRegistered: next.vatRegistered,
+        vatFrequency: next.vatFrequency,
+        ssclRegistered: next.ssclRegistered,
+        nameChanged: current.legalName !== next.legalName,
         tinChanged: identifiers.tin !== undefined,
         vatNumberChanged: identifiers.vatNumber !== undefined,
       },

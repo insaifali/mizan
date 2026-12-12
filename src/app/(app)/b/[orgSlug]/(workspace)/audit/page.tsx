@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { z } from "zod";
+import { Button } from "@/components/ui/button";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/db";
 import { requireMembership } from "@/server/auth";
@@ -12,6 +15,9 @@ const actions: Record<string, string> = {
   revoke: "Invitation revoked",
   remove_member: "Member removed",
   role_change: "Member role changed",
+  export_report: "Report exported",
+  upload_attachment: "Attachment uploaded",
+  MARK_PAID: "Calendar payment marked paid",
   export_sscl: "SSCL schedule exported",
   record_wht_payment: "Supplier withholding payment recorded",
   record_wht_receipt: "Received withholding certificate recorded",
@@ -50,30 +56,117 @@ const timestamp = new Intl.DateTimeFormat("en-LK", {
   timeZone: "Asia/Colombo",
 });
 
-export default async function AuditPage({ params }: PageProps<"/b/[orgSlug]/audit">) {
+const isoDate = z.iso.date();
+const pageSize = 40;
+const inputClass = "min-h-11 rounded-lg border bg-panel-raised px-2 text-sm";
+const actionCodes = Object.keys(actions);
+const readFilter = (value: unknown) =>
+  typeof value === "string" && /^[a-zA-Z_]{1,64}$/.test(value) ? value : undefined;
+
+export default async function AuditPage({ params, searchParams }: PageProps<"/b/[orgSlug]/audit">) {
   const { orgSlug } = await params;
   const { organisationId } = await requireMembership(orgSlug);
-  const rows = await prisma.auditLog.findMany({
-    where: { organisationId },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    take: 40,
-    select: { id: true, action: true, entityType: true, createdAt: true },
-  });
+  const query = await searchParams;
+  const action = readFilter(query.action);
+  const entityType = readFilter(query.entityType);
+  const from = isoDate.safeParse(query.from).data;
+  const to = isoDate.safeParse(query.to).data;
+  const invalidRange = Boolean(from && to && from > to);
+  const page =
+    typeof query.page === "string" && /^\d{1,4}$/.test(query.page)
+      ? Math.max(1, Number(query.page))
+      : 1;
+  const base = `/b/${orgSlug}/audit`;
+  const dateStart = (date: string) => new Date(`${date}T00:00:00+05:30`);
+  const [types, rows] = await Promise.all([
+    prisma.auditLog.groupBy({
+      by: ["entityType"],
+      where: { organisationId },
+      orderBy: { entityType: "asc" },
+    }),
+    invalidRange
+      ? []
+      : prisma.auditLog.findMany({
+          where: {
+            organisationId,
+            action,
+            entityType,
+            createdAt: {
+              gte: from ? dateStart(from) : undefined,
+              lt: to ? new Date(dateStart(to).getTime() + 86_400_000) : undefined,
+            },
+          },
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          skip: (page - 1) * pageSize,
+          take: pageSize + 1,
+          select: { id: true, action: true, entityType: true, createdAt: true },
+        }),
+  ]);
+  function pageLink(number: number) {
+    const next = new URLSearchParams({ page: String(number) });
+    for (const [key, value] of Object.entries({ action, entityType, from, to })) {
+      if (value) next.set(key, value);
+    }
+    return `${base}?${next}`;
+  }
+  function actionLabel(code: string) {
+    return Object.hasOwn(actions, code) ? actions[code] : "Workspace activity";
+  }
   return (
     <div className="space-y-4 pt-5 sm:px-2">
       <h1 className="text-4xl font-medium tracking-tight">Audit</h1>
+      <form action={base} className="panel flex flex-wrap items-end gap-3 p-4">
+        <label className="grid min-w-0 gap-1 text-sm">
+          Action
+          <select name="action" defaultValue={action ?? ""} className={inputClass}>
+            <option value="">All actions</option>
+            {actionCodes.map((code) => (
+              <option key={code} value={code}>
+                {code === "create" ? "Created" : code === "update" ? "Updated" : actionLabel(code)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="grid gap-1 text-sm">
+          Record type
+          <select name="entityType" defaultValue={entityType ?? ""} className={inputClass}>
+            <option value="">All record types</option>
+            {types.map((row) => (
+              <option key={row.entityType} value={row.entityType}>
+                {row.entityType.replace(/([a-z])([A-Z])/g, "$1 $2")}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="grid gap-1 text-sm">
+          From
+          <input name="from" type="date" defaultValue={from} className={inputClass} />
+        </label>
+        <label className="grid gap-1 text-sm">
+          To
+          <input name="to" type="date" defaultValue={to} className={inputClass} />
+        </label>
+        <Button type="submit">Apply filters</Button>
+        <Button asChild variant="ghost">
+          <Link href={base}>Clear filters</Link>
+        </Button>
+      </form>
       <section className="panel p-5">
-        <h2 className="text-lg font-medium">Recent activity</h2>
-        {rows.length ? (
+        <h2 className="text-lg font-medium">Activity</h2>
+        {invalidRange ? (
+          <p role="alert" className="mt-2">
+            Choose a To date on or after the From date.
+          </p>
+        ) : rows.length ? (
           <ul className="mt-3 divide-y">
-            {rows.map((row) => (
+            {rows.slice(0, pageSize).map((row) => (
               <li key={row.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
                 <span>
-                  {row.entityType === "Party"
+                  {row.entityType === "Party" && ["create", "update"].includes(row.action)
                     ? row.action === "create"
                       ? "Contact created"
                       : "Contact updated"
-                    : (actions[row.action] ?? "Workspace activity")}
+                    : actionLabel(row.action)}
                 </span>
                 <time className="text-muted-foreground" dateTime={row.createdAt.toISOString()}>
                   {timestamp.format(row.createdAt)}
@@ -82,7 +175,22 @@ export default async function AuditPage({ params }: PageProps<"/b/[orgSlug]/audi
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-sm text-muted-foreground">No activity recorded yet.</p>
+          <p className="mt-2 text-sm text-muted-foreground">No activity matches these filters.</p>
+        )}
+        {!invalidRange && (page > 1 || rows.length > pageSize) && (
+          <nav className="mt-3 flex flex-wrap items-center gap-3" aria-label="Audit pages">
+            {page > 1 && (
+              <Button variant="outline" asChild>
+                <Link href={pageLink(page - 1)}>Previous page</Link>
+              </Button>
+            )}
+            <span className="text-sm text-muted-foreground">Page {page}</span>
+            {rows.length > pageSize && page < 9999 && (
+              <Button variant="outline" asChild>
+                <Link href={pageLink(page + 1)}>Next page</Link>
+              </Button>
+            )}
+          </nav>
         )}
       </section>
     </div>

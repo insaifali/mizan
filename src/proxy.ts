@@ -1,4 +1,7 @@
+import { r2Endpoint } from "@/lib/business/r2-endpoint";
 import { clerkMiddleware } from "@clerk/nextjs/server";
+
+const storageOrigin = r2Endpoint(process.env.ATTACHMENT_R2_ENDPOINT);
 
 export default clerkMiddleware(
   async (auth, request) => {
@@ -14,7 +17,21 @@ export default clerkMiddleware(
     }
     await auth.protect();
   },
-  { signInUrl: "/sign-in", signUpUrl: "/sign-up" },
+  {
+    signInUrl: "/sign-in",
+    signUpUrl: "/sign-up",
+    ...(process.env.NODE_ENV === "production" && {
+      contentSecurityPolicy: {
+        directives: {
+          "base-uri": ["self"],
+          "object-src": ["none"],
+          "frame-ancestors": ["none"],
+          "img-src": ["data:", "blob:"],
+          ...(storageOrigin ? { "connect-src": [storageOrigin] } : {}),
+        },
+      },
+    }),
+  },
 );
 
 export const config = {

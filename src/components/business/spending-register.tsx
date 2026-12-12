@@ -581,6 +581,12 @@ export function SpendingRegister({
             ))}
           {editor?.mode === "view" && row && (
             <div className="grid gap-4 px-4 pb-5">
+              <Link
+                className="inline-flex min-h-11 items-center justify-self-start underline"
+                href={`/b/${slug}/attachments/${row.kind}/${row.id}`}
+              >
+                Attachments
+              </Link>
               <p className="text-sm text-muted-foreground">
                 {row.date} · {status[row.status]}
               </p>

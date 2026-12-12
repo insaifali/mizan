@@ -1,3 +1,4 @@
+import { allowOperation, rateLimitResponse } from "@/server/operation-limit";
 import { notFound } from "next/navigation";
 import { encodeVatCsv } from "@/lib/business/vat-csv";
 import { isFrozen } from "@/lib/business/period-workflow";
@@ -13,6 +14,9 @@ export async function GET(
 ) {
   const { orgSlug, tax, start } = await params;
   const { organisationId } = await requireMembership(orgSlug, VAT_EXPORT_ROLES);
+  const { id: actorUserId } = await requireUser();
+  if (!(await allowOperation(actorUserId, organisationId, "export")))
+    return rateLimitResponse("export");
   const { existing, saved } = await getPeriodRecord(orgSlug, tax.toUpperCase(), start);
   if (!existing || !isFrozen(existing.status) || !saved?.current) notFound();
   const snapshot = saved.current;
@@ -42,7 +46,6 @@ export async function GET(
       item.sourceUrl ?? "",
     ]),
   ]);
-  const { id: actorUserId } = await requireUser();
   await prisma.$transaction((tx) =>
     writeAudit(tx, {
       organisationId,

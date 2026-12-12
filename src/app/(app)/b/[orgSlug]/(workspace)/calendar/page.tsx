@@ -54,7 +54,7 @@ export default async function CalendarPage({
   const canMarkPaid = calendarWriteRoles.some((allowed) => allowed === role);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pt-5 sm:px-2">
       <h1 className="text-3xl font-semibold">Calendar</h1>
       <div className="flex flex-wrap gap-2">
         <nav aria-label="Change calendar month" className={tabGroupClass}>

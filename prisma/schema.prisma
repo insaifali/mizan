@@ -71,6 +71,7 @@ model User {
   hasPersonal        Boolean       @default(false)
   defaultWorkspace   String?
   memberships        Membership[]
+  operationLimits    OperationLimit[]
   transactions       Transaction[]
   assets             Asset[]
   liabilities        Liability[]
@@ -664,4 +665,15 @@ model CalendarReminder {
   organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
 
   @@id([organisationId, obligationKey, recipientId, daysBefore])
+}
+
+model OperationLimit {
+  userId    String
+  scope     String
+  action    String
+  count     Int
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, scope, action])
 }

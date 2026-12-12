@@ -1,3 +1,4 @@
+import { allowOperation, rateLimitResponse } from "@/server/operation-limit";
 import { redirect } from "next/navigation";
 import { isFrozen, periodHref } from "@/lib/business/period-workflow";
 import { getPeriodRecord } from "@/server/business/period-data";
@@ -17,10 +18,12 @@ export async function GET(
   const record = await getPeriodRecord(orgSlug, "VAT", periodStart);
   if (record.existing && isFrozen(record.existing.status))
     redirect(`${periodHref(orgSlug, "VAT", periodStart)}/snapshot.csv`);
+  const user = await requireUser();
+  if (!(await allowOperation(user.id, organisationId, "export")))
+    return rateLimitResponse("export");
   const schedule = await loadVatSchedule(orgSlug, periodStart);
   const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
   if (schedule.error !== null) return new Response(schedule.error, { status: 409, headers });
-  const user = await requireUser();
 
   const amount = (value: string) => ({ amount: value });
   const sources = [
