@@ -12,7 +12,11 @@ export function vatDueDates(periodEnd: string, rule: RuleParams<"LK_VAT_DEADLINE
   };
 }
 
-export function obligationStatus(dueDate: string, today: string, done: boolean) {
+export function obligationStatus(
+  dueDate: string,
+  today: string,
+  done: boolean,
+): "DONE" | "OVERDUE" | "DUE_SOON" | "UPCOMING" {
   if (done) return "DONE";
   if (dueDate < today) return "OVERDUE";
   const days = (Date.parse(dueDate) - Date.parse(today)) / 86_400_000;

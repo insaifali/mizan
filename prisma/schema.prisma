@@ -271,6 +271,8 @@ model Organisation {
   orgTaxPayments   OrgTaxPayment[]
   citAdjustments   CitAdjustment[]
   attachments      Attachment[]
+  calendarPayments CalendarPayment[]
+  calendarReminders CalendarReminder[]
 }
 
 model Membership {
@@ -642,4 +644,24 @@ model Attachment {
   createdAt      DateTime     @default(now())
 
   @@index([organisationId, ownerType, ownerId])
+}
+
+model CalendarPayment {
+  organisationId String
+  obligationKey  String
+  markedAt       DateTime @default(now())
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+
+  @@id([organisationId, obligationKey])
+}
+
+model CalendarReminder {
+  organisationId String
+  obligationKey  String
+  recipientId    String
+  daysBefore     Int
+  status         String @default("CLAIMED")
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+
+  @@id([organisationId, obligationKey, recipientId, daysBefore])
 }

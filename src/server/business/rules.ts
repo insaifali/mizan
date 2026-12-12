@@ -46,7 +46,23 @@ export async function getRule(
   tx?: Prisma.TransactionClient,
 ) {
   const { organisationId, organisation } = await requireMembership(orgSlug);
-  const ruleCode = code ?? baseCodes[taxType];
+  return getScopedRule(
+    { organisationId, countryCode: organisation.countryCode },
+    taxType,
+    date,
+    code ?? baseCodes[taxType],
+    tx,
+  );
+}
+
+// Callers resolve the tenant through membership or the authenticated scheduler.
+export async function getScopedRule<C extends RuleCode>(
+  { organisationId, countryCode }: { organisationId: string; countryCode: string },
+  taxType: TaxType,
+  date: string,
+  ruleCode: C,
+  tx?: Prisma.TransactionClient,
+) {
   if (
     !ruleCode?.startsWith(`LK_${taxType}`) ||
     !Object.hasOwn(ruleSchemas, ruleCode) ||
@@ -58,7 +74,7 @@ export async function getRule(
   const asOf = new Date(`${date}T00:00:00Z`);
   const rows = await (tx ?? prisma).taxRuleSet.findMany({
     where: {
-      countryCode: organisation.countryCode,
+      countryCode,
       taxType,
       code: ruleCode,
       status: { in: ["ENACTED", "NEEDS_VERIFICATION"] },
@@ -92,6 +108,6 @@ export async function getRule(
     version: row.version,
     sourceUrl: row.sourceUrl,
     sourceNote: row.sourceNote,
-    params: parsed.data,
+    params: parsed.data as RuleParams<C>,
   };
 }

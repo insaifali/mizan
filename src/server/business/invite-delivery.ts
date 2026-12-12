@@ -27,6 +27,18 @@ export async function deliverInvitation(
   organisationId: string,
   settings: unknown,
 ) {
+  return sendBusinessMail(organisationId, settings, {
+    to: email,
+    subject: "Mizan Business workspace invitation",
+    text: `Your workspace invitation is ready. Use the email address provided by the owner: ${email}. Open the link to confirm that address and set your password, or sign in if you already have a Mizan account. The link expires in 7 days.\n\n${link}`,
+  });
+}
+
+export async function sendBusinessMail(
+  organisationId: string,
+  settings: unknown,
+  message: { to: string; subject: string; text: string },
+) {
   const parsed = savedSmtpSettings.safeParse(settings);
   if (!parsed.success) return "unconfigured";
   const config = parsed.data;
@@ -57,9 +69,7 @@ export async function deliverInvitation(
     });
     const result = await socket.sendMail({
       from: config.from,
-      to: email,
-      subject: "Mizan Business workspace invitation",
-      text: `Your workspace invitation is ready. Use the email address provided by the owner: ${email}. Open the link to confirm that address and set your password, or sign in if you already have a Mizan account. The link expires in 7 days.\n\n${link}`,
+      ...message,
     });
     return result.accepted.length ? "sent" : "failed";
   } catch {
