@@ -50,6 +50,7 @@ export const whtCategory = z.object({
   residency: z.enum(["RESIDENT", "NON_RESIDENT", "ANY"]),
   payeeType: z.enum(["INDIVIDUAL", "COMPANY", "ANY"]),
   monthlyThreshold: threshold.optional(),
+  thresholdMethod: z.literal("ABOVE_MONTHLY_THRESHOLD_CURRENT_GROSS").optional(),
   finalTax: z.boolean().optional(),
 });
 export const whtParams = z.object({

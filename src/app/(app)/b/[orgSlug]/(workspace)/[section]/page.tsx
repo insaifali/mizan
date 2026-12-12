@@ -3,7 +3,6 @@ import { requireMembership } from "@/server/auth";
 
 const sections = {
   sales: "Sales",
-  payments: "Payments & WHT",
   assets: "Assets",
   calendar: "Calendar",
   reports: "Reports",

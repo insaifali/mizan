@@ -15,7 +15,13 @@ import {
   deriveVatTaxPoint,
   vatBaseIncludesSscl,
 } from "../vat";
-import { computeWhtPayment, sumWhtCredits, whtRemittanceDue } from "../wht";
+import {
+  computeWhtPayment,
+  sumWhtCredits,
+  whtAssessmentYear,
+  whtReceiptAmounts,
+  whtRemittanceDue,
+} from "../wht";
 
 function params<C extends RuleCode>(code: C): RuleParams<C> {
   const row = sriLankaBusinessRules.find((candidate) => candidate.code === code);
@@ -281,6 +287,43 @@ describe("WHT worked examples", () => {
     expect(() =>
       computeWhtPayment(payment, { ...wht, categories: [{ ...category, monthlyThreshold: "10" }] }),
     ).toThrow("Rule needs verification");
+  });
+
+  it("checks the payee's monthly total only when the enacted rule supplies the threshold method", () => {
+    const category = wht.categories[0];
+    const rule = {
+      ...wht,
+      categories: [
+        {
+          ...category,
+          rate: "0.10",
+          monthlyThreshold: "100",
+          thresholdMethod: "ABOVE_MONTHLY_THRESHOLD_CURRENT_GROSS" as const,
+        },
+      ],
+    };
+    const payment = {
+      gross: "40",
+      category: category.key,
+      resident: true,
+      individual: true,
+      paymentDate: "2026-09-03",
+    };
+    expect(computeWhtPayment({ ...payment, priorMonthlyGross: "60" }, rule).wht.toString()).toBe(
+      "0",
+    );
+    expect(computeWhtPayment({ ...payment, priorMonthlyGross: "60.01" }, rule).wht.toString()).toBe(
+      "4",
+    );
+    expect(() => computeWhtPayment(payment, rule)).toThrow("Rule needs verification");
+  });
+
+  it("uses the amounts on a received certificate and derives the April–March assessment year", () => {
+    const receipt = whtReceiptAmounts("988.45", "100");
+    expect(receipt?.net.toFixed(2)).toBe("888.45");
+    expect(whtReceiptAmounts("50", "60")).toBeNull();
+    expect(whtAssessmentYear("2027-03-31")).toEqual(ya);
+    expect(whtAssessmentYear("2027-04-01").start).toBe("2027-04-01");
   });
 
   it.todo("W4 Verify the circular's below-threshold resident service fee example");

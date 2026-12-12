@@ -20,7 +20,10 @@ export default async function BusinessLayout({ children, params }: LayoutProps<"
         >
           Skip to main content
         </a>
-        <aside className="panel sticky top-3 hidden h-[calc(100dvh-3rem)] flex-col gap-3 overflow-y-auto p-2 sm:flex">
+        <aside
+          data-report-chrome
+          className="panel sticky top-3 hidden h-[calc(100dvh-3rem)] flex-col gap-3 overflow-y-auto p-2 sm:flex"
+        >
           <div className="@container">
             <WorkspaceSwitcher {...switcher} />
           </div>
@@ -30,7 +33,10 @@ export default async function BusinessLayout({ children, params }: LayoutProps<"
           </p>
         </aside>
         <div className="min-w-0">
-          <header className="panel sticky top-3 z-30 flex min-h-16 items-center gap-2 px-2 sm:px-3">
+          <header
+            data-report-chrome
+            className="panel sticky top-3 z-30 flex min-h-16 items-center gap-2 px-2 sm:px-3"
+          >
             <div className="sm:hidden">
               <WorkspaceSwitcher {...switcher} iconOnly />
             </div>
