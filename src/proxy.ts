@@ -22,6 +22,7 @@ export const config = {
     "/(api|trpc)(.*)",
     "/reports/:path*",
     "/b/:orgSlug/tax/vat/:periodStart/schedule.csv",
+    "/b/:orgSlug/tax/sscl/schedule.csv",
     "/__clerk/(.*)",
   ],
 };

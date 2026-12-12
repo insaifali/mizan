@@ -3,7 +3,7 @@ import { addMonths, inRange, type DateRange } from "./dates";
 
 export type Amount = string | Decimal;
 
-export function thresholdStatus(amount: Amount, limit: Amount) {
+export function thresholdStatus(amount: Amount, limit: Amount): "OK" | "WARN_80" | "EXCEEDED" {
   const total = d(amount);
   const threshold = d(limit);
   if (total.gte(threshold)) return "EXCEEDED";

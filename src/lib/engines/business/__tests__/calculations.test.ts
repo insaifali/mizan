@@ -220,6 +220,33 @@ describe("SSCL worked examples", () => {
     expect(result.exemptTurnover.toString()).toBe(exempt);
   });
 
+  it("keeps excluded lines visible and subtracts posted credit notes only in their quarter", () => {
+    const result = computeSsclPeriod(
+      [
+        row("WHOLESALE_RETAIL", "12000000"),
+        { ...row("WHOLESALE_RETAIL", "-1000000"), id: "credit" },
+        row("NOT_APPLICABLE", "100"),
+        row("EXEMPT", "200"),
+        { ...row("SERVICE", "1000000"), status: "VOID" },
+        { ...row("SERVICE", "1000000"), status: "DRAFT" },
+        { ...row("SERVICE", "1000000"), date: "2026-09-30" },
+      ],
+      quarter,
+      ssclRule,
+    );
+    expect(result.relevantTurnover.toString()).toBe("11000000");
+    expect(result.levy.toString()).toBe("137500");
+    expect(result.threshold).toBe("EXCEEDED");
+    expect(result.exempt.map((sale) => sale.id)).toEqual(["EXEMPT"]);
+    expect(result.notApplicableTurnover.toString()).toBe("100");
+  });
+
+  it("estimates the levy independently of an unverified registration threshold", () => {
+    const result = computeSsclPeriod([row("SERVICE", "4000000")], quarter, params("LK_SSCL"));
+    expect(result.levy.toString()).toBe("100000");
+    expect(result.threshold).toBeNull();
+  });
+
   it("rejects unverified automatic exemption classification", () => {
     expect(classifySsclExemption).toThrow("Rule needs verification");
   });

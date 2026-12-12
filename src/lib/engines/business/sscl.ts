@@ -13,10 +13,11 @@ type Sale = {
   amount: Amount;
 };
 
-export function computeSsclPeriod(
-  sales: Sale[],
+export function computeSsclPeriod<Line extends Sale>(
+  sales: Line[],
   period: DateRange,
-  rule: RuleParams<"LK_SSCL"> & Pick<RuleParams<"LK_SSCL_REGISTRATION">, "thresholdPerQuarter">,
+  rule: RuleParams<"LK_SSCL"> &
+    Partial<Pick<RuleParams<"LK_SSCL_REGISTRATION">, "thresholdPerQuarter">>,
 ) {
   const posted = sales.filter((sale) => sale.status === "POSTED" && inRange(sale.date, period));
   const breakdown = ssclActivities.map((activity) => {
@@ -24,6 +25,7 @@ export function computeSsclPeriod(
     const turnover = sum(sales.map((sale) => sale.amount));
     return {
       activity,
+      share: rule.liableShare[activity],
       turnover,
       liableTurnover: turnover.times(d(rule.liableShare[activity])),
       sales,
@@ -32,14 +34,20 @@ export function computeSsclPeriod(
   const relevantTurnover = sum(breakdown.map((row) => row.turnover));
   const liableTurnover = sum(breakdown.map((row) => row.liableTurnover));
   const exempt = posted.filter((sale) => sale.activity === "EXEMPT");
+  const notApplicable = posted.filter((sale) => sale.activity === "NOT_APPLICABLE");
   return {
     breakdown,
     relevantTurnover,
     liableTurnover,
     exempt,
+    notApplicable,
+    notApplicableTurnover: sum(notApplicable.map((sale) => sale.amount)),
     exemptTurnover: sum(exempt.map((sale) => sale.amount)),
     levy: roundMoney(liableTurnover.times(rule.rate)),
-    threshold: thresholdStatus(relevantTurnover, rule.thresholdPerQuarter),
+    threshold:
+      rule.thresholdPerQuarter === undefined
+        ? null
+        : thresholdStatus(relevantTurnover, rule.thresholdPerQuarter),
   };
 }
 
