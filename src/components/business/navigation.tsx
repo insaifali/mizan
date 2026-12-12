@@ -10,6 +10,7 @@ import {
   FileText,
   HandCoins,
   House,
+  LifeBuoy,
   Menu,
   Receipt,
   Scale,
@@ -42,6 +43,7 @@ const links = [
   { path: "reports", label: "Reports", icon: FileText },
   { path: "audit", label: "Audit", icon: ClipboardList },
   { path: "settings", label: "Settings", icon: Settings },
+  { path: "help", label: "Help", icon: LifeBuoy },
 ];
 
 export function BusinessNavigation({
