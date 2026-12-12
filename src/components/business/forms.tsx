@@ -1,13 +1,12 @@
 "use client";
 
-import { useActionState, useState, useSyncExternalStore } from "react";
+import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { sectors, vatFrequencies } from "@/lib/business/workspaces";
-import { inviteToken, roles, type BusinessFormState } from "@/lib/business/team";
+import { roles, type BusinessFormState } from "@/lib/business/team";
 import type { Role } from "@/generated/prisma/enums";
 import {
-  acceptBusinessInvitation,
   inviteBusinessMember,
   revokeBusinessInvitation,
   updateBusinessMember,
@@ -340,39 +339,6 @@ export function RevokeInvite({ slug, id }: { slug: string; id: string }) {
       <Button type="submit" variant="outline" disabled={pending}>
         Revoke
       </Button>
-      <Feedback state={state} />
-    </form>
-  );
-}
-
-const subscribeHash = (callback: () => void) => {
-  window.addEventListener("hashchange", callback);
-  return () => window.removeEventListener("hashchange", callback);
-};
-
-export function AcceptInviteForm({ slug }: { slug: string }) {
-  const token = useSyncExternalStore(
-    subscribeHash,
-    () => window.location.hash.slice(1),
-    () => "",
-  );
-  const [state, action, pending] = useActionState(
-    acceptBusinessInvitation.bind(null, slug),
-    initial,
-  );
-  const valid = inviteToken.safeParse(token).success;
-  return (
-    <form action={action} className="space-y-3">
-      <input type="hidden" name="token" value={token} />
-      {valid ? (
-        <Button type="submit" disabled={pending}>
-          {pending ? "Accepting…" : "Accept invitation"}
-        </Button>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          Open the complete link from your invitation.
-        </p>
-      )}
       <Feedback state={state} />
     </form>
   );

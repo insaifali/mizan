@@ -1,4 +1,9 @@
 import "server-only";
+import { lookup } from "node:dns/promises";
+import ipaddr from "ipaddr.js";
+import nodemailer from "nodemailer";
+import { savedSmtpSettings } from "@/lib/business/smtp";
+import { decryptIdentifier } from "./encryption";
 
 export function inviteLink(orgSlug: string, token: string) {
   const base = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
@@ -16,23 +21,47 @@ export function inviteLink(orgSlug: string, token: string) {
   }
 }
 
-export async function deliverInvitation(email: string, link: string) {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.BUSINESS_INVITE_FROM;
-  if (!apiKey || !from) return "unconfigured";
+export async function deliverInvitation(
+  email: string,
+  link: string,
+  organisationId: string,
+  settings: unknown,
+) {
+  const parsed = savedSmtpSettings.safeParse(settings);
+  if (!parsed.success) return "unconfigured";
+  const config = parsed.data;
   try {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      signal: AbortSignal.timeout(6000),
-      body: JSON.stringify({
-        from,
-        to: [email],
-        subject: "Mizan Business workspace invitation",
-        text: `You have been invited to a Mizan Business workspace. This invitation expires in 7 days. Sign in with this email address and open the link to accept.\n\n${link}`,
-      }),
+    const addresses = await lookup(config.host, { all: true });
+    if (
+      !addresses.length ||
+      addresses.some(({ address }) => ipaddr.process(address).range() !== "unicast")
+    )
+      return "failed";
+    // Connect to the validated address so a second DNS lookup cannot change the destination.
+    const address = addresses.find((entry) => entry.family === 4) ?? addresses[0];
+    const socket = nodemailer.createTransport({
+      host: address.address,
+      port: Number(config.port),
+      secure: config.port === "465",
+      requireTLS: config.port !== "465",
+      tls: { servername: config.host, minVersion: "TLSv1.2", rejectUnauthorized: true },
+      auth: {
+        user: config.username,
+        pass: decryptIdentifier(config.encryptedPassword, organisationId, "smtpPassword"),
+      },
+      connectionTimeout: 6000,
+      greetingTimeout: 6000,
+      socketTimeout: 8000,
+      disableFileAccess: true,
+      disableUrlAccess: true,
     });
-    return response.ok ? "sent" : "failed";
+    const result = await socket.sendMail({
+      from: config.from,
+      to: email,
+      subject: "Mizan Business workspace invitation",
+      text: `Your workspace invitation is ready. Use the email address provided by the owner: ${email}. Open the link to confirm that address and set your password, or sign in if you already have a Mizan account. The link expires in 7 days.\n\n${link}`,
+    });
+    return result.accepted.length ? "sent" : "failed";
   } catch {
     return "failed";
   }

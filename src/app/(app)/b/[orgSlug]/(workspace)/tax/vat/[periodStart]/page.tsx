@@ -1,3 +1,6 @@
+import { PeriodLink } from "@/components/business/period-link";
+import { isFrozen } from "@/lib/business/period-workflow";
+import { getPeriodRecord } from "@/server/business/period-data";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { vatDate, vatInputLabels } from "@/lib/business/vat-display";
@@ -46,6 +49,8 @@ export default async function VatSchedule({
   params,
 }: PageProps<"/b/[orgSlug]/tax/vat/[periodStart]">) {
   const { orgSlug, periodStart } = await params;
+  const record = await getPeriodRecord(orgSlug, "VAT", periodStart);
+  const frozen = record.existing && isFrozen(record.existing.status);
   const schedule = await loadVatSchedule(orgSlug, periodStart);
   const base = `/b/${orgSlug}/tax/vat`;
   const money = (amount: string) => formatMoney(amount, schedule.workspace.currency);
@@ -60,7 +65,7 @@ export default async function VatSchedule({
           <h2 className="text-2xl font-medium">
             {vatDate(periodStart)} – {vatDate(schedule.period.end)}
           </h2>
-          {canExport && schedule.error === null && (
+          {!frozen && canExport && schedule.error === null && (
             <a
               className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
               href={`${base}/${periodStart}/schedule.csv`}
@@ -75,7 +80,10 @@ export default async function VatSchedule({
           a VAT claim.
         </p>
       </header>
-      {schedule.error !== null ? (
+      <PeriodLink slug={orgSlug} period={record} />
+      {frozen ? (
+        <p className="panel p-5">Open the period workflow to view the frozen VAT figures.</p>
+      ) : schedule.error !== null ? (
         <p className="panel p-5" role="status">
           {schedule.error} A verified rule is required before Mizan can show this schedule.
         </p>

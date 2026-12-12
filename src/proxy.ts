@@ -23,6 +23,7 @@ export const config = {
     "/reports/:path*",
     "/b/:orgSlug/tax/vat/:periodStart/schedule.csv",
     "/b/:orgSlug/tax/sscl/schedule.csv",
+    "/b/:orgSlug/tax/periods/:tax/:start/snapshot.csv",
     "/__clerk/(.*)",
   ],
 };

@@ -1,7 +1,7 @@
 import "server-only";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
-type Field = "tin" | "vatNumber";
+type Field = "tin" | "vatNumber" | "smtpPassword";
 
 function key(value: string | undefined) {
   if (!value || !/^[a-f\d]{64}$/i.test(value))

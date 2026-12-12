@@ -166,7 +166,7 @@ export async function loadWhtMonth(slug: string, query: unknown) {
       status: "ENACTED",
       OR: [{ organisationId }, { organisationId: null }],
     },
-    select: { id: true, params: true },
+    select: { id: true, params: true, version: true, sourceUrl: true },
   });
   const rows = entries.map((entry) => {
     const parsedRule = whtParams.safeParse(rules.find((row) => row.id === entry.ruleSetId)?.params);
@@ -191,6 +191,7 @@ export async function loadWhtMonth(slug: string, query: unknown) {
     currentMonth,
     parties,
     rows,
+    rules,
     outstanding: whtPaymentTotal(
       rows.filter((row) => !row.remittedInPaymentId).map((row) => row.wht.toFixed(2)),
     ),

@@ -98,7 +98,10 @@ it("blocks a purchase in a closed VAT or CIT period before looking up its suppli
 
 it("scopes supplier lookup to the active organisation", async () => {
   const tx = {
-    taxPeriod: { findFirst: vi.fn().mockResolvedValue(null) },
+    taxPeriod: {
+      findFirst: vi.fn().mockResolvedValue(null),
+      findMany: vi.fn().mockResolvedValue([]),
+    },
     party: { findFirst: vi.fn().mockResolvedValue(null) },
   };
   f.transaction.mockImplementation((operation) => operation(tx));
@@ -110,7 +113,10 @@ it("scopes supplier lookup to the active organisation", async () => {
 
 it("posts a quick expense in the same transaction as both audit events", async () => {
   const tx = {
-    taxPeriod: { findFirst: vi.fn().mockResolvedValue(null) },
+    taxPeriod: {
+      findFirst: vi.fn().mockResolvedValue(null),
+      findMany: vi.fn().mockResolvedValue([]),
+    },
     expense: { create: vi.fn().mockResolvedValue({ id: "expense", status: "POSTED" }) },
   };
   f.transaction.mockImplementation((operation) => operation(tx));

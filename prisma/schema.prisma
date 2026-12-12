@@ -244,6 +244,9 @@ model Organisation {
   vatNumber        String?
   vatRegistered    Boolean           @default(false)
   vatFrequency     VatFrequency?
+  inviteEmailFrom  String?
+  inviteEmailKey   String?
+  smtpSettings     Json?
   ssclRegistered   Boolean           @default(false)
   citSectorCode    String?
   resident         Boolean           @default(true)

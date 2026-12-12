@@ -21,7 +21,7 @@ import { writeAudit } from "@/server/audit";
 import { requireMembership, requireUser } from "@/server/auth";
 import { readCitYear } from "./cit-data";
 import { lockForRoles } from "./organisation-lock";
-import { assertOpenPeriods, BusinessDocumentError } from "./period-lock";
+import { assertOpenPeriods, BusinessDocumentError, invalidateReviewedPeriods } from "./period-lock";
 import { getRule } from "./rules";
 import { vatToday } from "./vat";
 import { utcWhtDate, whtIso } from "./wht-data";
@@ -58,6 +58,7 @@ async function openCitPeriod(
   tx: Prisma.TransactionClient,
   organisationId: string,
   year: ReturnType<typeof readCitYear>,
+  actorUserId: string,
 ) {
   const organisation = await tx.organisation.findUniqueOrThrow({
     where: { id: organisationId },
@@ -78,13 +79,15 @@ async function openCitPeriod(
   });
   if (existing) {
     if (
-      existing.status !== "OPEN" ||
+      ["FILED", "LOCKED"].includes(existing.status) ||
       whtIso(existing.periodStart) !== year.ya.start ||
       whtIso(existing.periodEnd) !== year.ya.end
     )
       throw new BusinessDocumentError(
         "This assessment year is closed or overlaps a saved tax period.",
       );
+    if (existing.status === "REVIEWED")
+      await invalidateReviewedPeriods(tx, organisationId, actorUserId, { id: existing.id });
     return existing;
   }
   return tx.taxPeriod.create({
@@ -144,7 +147,7 @@ export async function saveFixedAsset(
         previous?.dateInUse,
         previous?.disposedOn,
       ].filter((date): date is Date => Boolean(date));
-      await assertOpenPeriods(tx, organisationId, dates, ["CIT"]);
+      await assertOpenPeriods(tx, organisationId, dates, ["CIT"], actorUserId);
       const asset =
         previous ??
         (await tx.fixedAsset.create({ data: { ...values, organisationId }, select: { id: true } }));
@@ -184,7 +187,7 @@ export async function saveAuditedProfit(
     REVIEW_ROLES,
     returnToPosted ? "Using posted documents." : "Audited profit saved.",
     async (tx, organisationId, actorUserId) => {
-      const period = await openCitPeriod(tx, organisationId, year);
+      const period = await openCitPeriod(tx, organisationId, year, actorUserId);
       const where = { organisationId, periodId: period.id };
       const auditedScope = { ...where, kind: { in: [AUDITED_PROFIT, INACTIVE_AUDITED_PROFIT] } };
       const previous = await tx.citAdjustment.findFirst({
@@ -248,7 +251,7 @@ export async function saveCitAdjustment(
     REVIEW_ROLES,
     "Tax adjustment saved.",
     async (tx, organisationId, actorUserId) => {
-      const period = await openCitPeriod(tx, organisationId, year);
+      const period = await openCitPeriod(tx, organisationId, year, actorUserId);
       const scope = { organisationId, periodId: period.id };
       if (id) {
         const changed = await tx.citAdjustment.updateMany({
@@ -303,7 +306,7 @@ export async function recordCitInstalment(
     REVIEW_ROLES,
     "Instalment payment recorded.",
     async (tx, organisationId, actorUserId) => {
-      const period = await openCitPeriod(tx, organisationId, year);
+      const period = await openCitPeriod(tx, organisationId, year, actorUserId);
       const rule = await getRule(slug, "CIT", year.ya.start, "LK_CIT_INSTALMENT_DATES", tx);
       const dates = citInstalmentSchedule(year.ya, rule.params);
       const existing = await tx.orgTaxPayment.findFirst({

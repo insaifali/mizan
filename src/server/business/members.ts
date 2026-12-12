@@ -79,20 +79,52 @@ export async function inviteBusinessMember(
       entityId: invite.id,
       after: { role: role.data },
     });
-    return null;
+    const sender = await tx.organisation.findUniqueOrThrow({
+      where: { id: organisationId },
+      select: { smtpSettings: true },
+    });
+    return { sender };
   });
-  if (result) return { error: result };
+  if (typeof result === "string") return { error: result };
 
   refreshTeam(orgSlug);
-  const delivery = await deliverInvitation(email.data, link);
-  if (delivery === "sent") return { success: "Invitation sent. It expires in 7 days." };
+  const delivery = await deliverInvitation(
+    email.data,
+    link,
+    organisationId,
+    result.sender.smtpSettings,
+  );
   return {
     success:
-      delivery === "unconfigured"
-        ? "Invitation created. Copy this link and send it to the invited email address."
-        : "Invitation created, but email delivery failed. Copy this link and send it to the invited email address.",
+      delivery === "sent"
+        ? "Invitation emailed. You can also copy the link below."
+        : delivery === "unconfigured"
+          ? "Invitation created. Copy the link below to share it."
+          : "Invitation created, but email delivery failed. Check Company email in Settings and use the copyable link.",
     inviteLink: link,
   };
+}
+
+// Invite recipients have no membership yet. The scoped, unspent token grants access only
+// to this invitation's display details. Acceptance still requires Clerk email verification.
+export async function inspectBusinessInvitation(orgSlug: string, form: FormData) {
+  const token = inviteToken.safeParse(form.get("token"));
+  if (!token.success || !organisationSlug.safeParse(orgSlug).success) return null;
+  const org = await prisma.organisation.findUnique({
+    where: { slug: orgSlug },
+    select: { id: true, legalName: true },
+  });
+  if (!org) return null;
+  const invite = await prisma.invitation.findFirst({
+    where: {
+      organisationId: org.id,
+      tokenHash: hashToken(token.data),
+      acceptedAt: null,
+      expiresAt: { gt: new Date() },
+    },
+    select: { email: true },
+  });
+  return invite ? { email: invite.email, business: org.legalName } : null;
 }
 
 export async function acceptBusinessInvitation(
@@ -164,7 +196,7 @@ export async function acceptBusinessInvitation(
   if (!accepted) return { error: invalidInvite };
   refreshTeam(orgSlug);
   revalidatePath(`/b/${orgSlug}`, "layout");
-  redirect(businessDashboard(orgSlug));
+  return { destination: businessDashboard(orgSlug) };
 }
 
 export async function revokeBusinessInvitation(

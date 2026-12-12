@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { OrganisationSettingsForm, RevealIdentifiers } from "@/components/business/forms";
+import { InviteEmailForm } from "@/components/business/invite-email-form";
 import { Button } from "@/components/ui/button";
+import { smtpSettings } from "@/lib/business/smtp";
 import { sectors, vatFrequencies } from "@/lib/business/workspaces";
 import { prisma } from "@/lib/db";
 import { requireMembership } from "@/server/auth";
@@ -35,6 +37,14 @@ export default async function BusinessSettings({ params }: PageProps<"/b/[orgSlu
       return "••••";
     }
   }
+  const email =
+    role === "OWNER"
+      ? await prisma.organisation.findUnique({
+          where: { id: organisationId },
+          select: { smtpSettings: true },
+        })
+      : null;
+  const smtp = smtpSettings.safeParse(email?.smtpSettings);
   const tin = canReveal ? mask("tin") : null;
   const vatNumber = canReveal ? mask("vatNumber") : null;
   const summary = [
@@ -78,6 +88,9 @@ export default async function BusinessSettings({ params }: PageProps<"/b/[orgSlu
             ))}
           </dl>
         </section>
+      )}
+      {role === "OWNER" && (
+        <InviteEmailForm slug={orgSlug} settings={smtp.success ? smtp.data : null} />
       )}
       {canReveal && (tin || vatNumber) && <RevealIdentifiers slug={orgSlug} />}
     </div>

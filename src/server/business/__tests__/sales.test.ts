@@ -68,7 +68,10 @@ it("rejects a closed affected period before looking up the customer or VAT rule"
   expect((await saveSalesInvoice("my-org", form(invoice))).error).toContain("no longer open");
   expect(tx.taxPeriod.findFirst).toHaveBeenCalledWith(
     expect.objectContaining({
-      where: expect.objectContaining({ organisationId: "org-a", status: { not: "OPEN" } }),
+      where: expect.objectContaining({
+        organisationId: "org-a",
+        status: { in: ["FILED", "LOCKED"] },
+      }),
     }),
   );
   expect(f.getRule).not.toHaveBeenCalled();
@@ -77,7 +80,10 @@ it("rejects a closed affected period before looking up the customer or VAT rule"
 
 it("cannot create an invoice for a customer from another organisation", async () => {
   const tx = {
-    taxPeriod: { findFirst: vi.fn().mockResolvedValue(null) },
+    taxPeriod: {
+      findFirst: vi.fn().mockResolvedValue(null),
+      findMany: vi.fn().mockResolvedValue([]),
+    },
     party: { findFirst: vi.fn().mockResolvedValue(null) },
   };
   f.transaction.mockImplementation((operation) => operation(tx));

@@ -1,3 +1,6 @@
+import { redirect } from "next/navigation";
+import { isFrozen, periodHref } from "@/lib/business/period-workflow";
+import { getPeriodRecord } from "@/server/business/period-data";
 import { encodeVatCsv } from "@/lib/business/vat-csv";
 import { vatInputLabels } from "@/lib/business/vat-display";
 import { prisma } from "@/lib/db";
@@ -11,6 +14,9 @@ export async function GET(
 ) {
   const { orgSlug, periodStart } = await params;
   const { organisationId } = await requireMembership(orgSlug, VAT_EXPORT_ROLES);
+  const record = await getPeriodRecord(orgSlug, "VAT", periodStart);
+  if (record.existing && isFrozen(record.existing.status))
+    redirect(`${periodHref(orgSlug, "VAT", periodStart)}/snapshot.csv`);
   const schedule = await loadVatSchedule(orgSlug, periodStart);
   const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
   if (schedule.error !== null) return new Response(schedule.error, { status: 409, headers });

@@ -1,3 +1,6 @@
+import { PeriodLink } from "@/components/business/period-link";
+import { isFrozen } from "@/lib/business/period-workflow";
+import { getPeriodRecord } from "@/server/business/period-data";
 import Link from "next/link";
 import { AssessmentYears } from "@/components/business/assessment-years";
 import {
@@ -16,10 +19,12 @@ export default async function CitPage({ params, searchParams }: PageProps<"/b/[o
   const { orgSlug } = await params;
   const view = await loadCit(orgSlug, (await searchParams).year);
   const { year, ya, audited, period, result, notice, payments, dueDates, current } = view;
+  const record = await getPeriodRecord(orgSlug, "CIT", ya.start);
+  const frozen = record.existing && isFrozen(record.existing.status);
   const canEdit =
     view.entityType === "COMPANY" &&
     REVIEW_ROLES.some((role) => role === view.role) &&
-    (!period || period.status === "OPEN");
+    (!period || period.status === "OPEN" || period.status === "IN_REVIEW");
   const money = (amount: Parameters<typeof formatMoney>[0]) => formatMoney(amount, view.currency);
   const computation = result?.breakdown[0];
   const sector =
@@ -50,9 +55,15 @@ export default async function CitPage({ params, searchParams }: PageProps<"/b/[o
         <p className="text-sm text-muted-foreground">
           Prepared figures for review. Confirm with a qualified accountant before filing.
         </p>
-        {notice && <p role="status">{notice}</p>}
+        {!frozen && notice && <p role="status">{notice}</p>}
       </header>
-      {view.entityType === "COMPANY" && (
+      {view.entityType === "COMPANY" && <PeriodLink slug={orgSlug} period={record} />}
+      {frozen && (
+        <p className="panel p-5">
+          Open the period workflow to view the frozen corporate tax figures.
+        </p>
+      )}
+      {!frozen && view.entityType === "COMPANY" && (
         <>
           <section className="panel space-y-3 p-5">
             <h3 className="text-xl font-medium">Accounting profit</h3>
@@ -210,7 +221,7 @@ export default async function CitPage({ params, searchParams }: PageProps<"/b/[o
           </section>
         </>
       )}
-      {rules.some(({ rule }) => rule) && (
+      {!frozen && rules.some(({ rule }) => rule) && (
         <section className="panel space-y-2 p-5 text-sm">
           <h3 className="text-lg font-medium">Rules and sources</h3>
           {rules.map(

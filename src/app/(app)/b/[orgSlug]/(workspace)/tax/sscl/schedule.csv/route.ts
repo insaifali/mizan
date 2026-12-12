@@ -1,3 +1,6 @@
+import { redirect } from "next/navigation";
+import { isFrozen, periodHref } from "@/lib/business/period-workflow";
+import { getPeriodRecord } from "@/server/business/period-data";
 import { ssclOptions } from "@/lib/business/sales";
 import { ssclDeadlineStatus, ssclThresholdLabel } from "@/lib/business/sscl-display";
 import { encodeVatCsv } from "@/lib/business/vat-csv";
@@ -17,6 +20,9 @@ export async function GET(
     orgSlug,
     quarters.length <= 1 ? quarters[0] : quarters,
   );
+  const record = await getPeriodRecord(orgSlug, "SSCL", period.start);
+  if (record.existing && isFrozen(record.existing.status))
+    redirect(`${periodHref(orgSlug, "SSCL", period.start)}/snapshot.csv`);
   const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
   if (!result || !rateRule)
     return new Response("SSCL rates need verification for this quarter.", { status: 409, headers });

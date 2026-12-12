@@ -206,11 +206,14 @@ export async function saveSalesInvoice(orgSlug: string, form: FormData): Promise
         "The original invoice on a saved credit note cannot be changed.",
       );
     }
-    await assertOpenPeriods(tx, organisationId, current ? [current.issueDate, date] : [date], [
-      "VAT",
-      "SSCL",
-      "CIT",
-    ]);
+    await assertOpenPeriods(
+      tx,
+      organisationId,
+      current ? [current.issueDate, date] : [date],
+      ["VAT", "SSCL", "CIT"],
+      actorId,
+      current?.status === "POSTED",
+    );
     const party = await tx.party.findFirst({
       where: {
         organisationId,
@@ -297,7 +300,14 @@ export async function changeSalesStatus(orgSlug: string, form: FormData): Promis
     if (!parsed.success) throw new BusinessDocumentError(parsed.error.issues[0].message);
     const { id, updatedAt, intent } = parsed.data;
     const current = await checkedSale(tx, organisationId, id, updatedAt);
-    await assertOpenPeriods(tx, organisationId, [current.issueDate], ["VAT", "SSCL", "CIT"]);
+    await assertOpenPeriods(
+      tx,
+      organisationId,
+      [current.issueDate],
+      ["VAT", "SSCL", "CIT"],
+      actorId,
+      intent === "post" || current.status === "POSTED",
+    );
     let data: Prisma.SalesInvoiceUpdateInput;
     if (intent === "void") {
       await assertNoActiveCredits(tx, organisationId, id);

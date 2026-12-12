@@ -110,6 +110,8 @@ export async function savePurchase(slug: string, form: FormData) {
         (date): date is Date => Boolean(date),
       ),
       ["VAT", "CIT"],
+      actorUserId,
+      current?.status === "POSTED",
     );
     const supplier = await tx.party.findFirst({
       where: {
@@ -214,7 +216,14 @@ export async function saveExpense(slug: string, form: FormData) {
           updatedAt,
         )
       : null;
-    await assertOpenPeriods(tx, organisationId, current ? [date, current.date] : [date], ["CIT"]);
+    await assertOpenPeriods(
+      tx,
+      organisationId,
+      current ? [date, current.date] : [date],
+      ["CIT"],
+      actorUserId,
+      postNow || current?.status === "POSTED",
+    );
     const data = {
       ...fields,
       date,
@@ -275,6 +284,8 @@ async function changeStatus(slug: string, kind: Kind, form: FormData) {
           ? [current.invoiceDate, current.customsDeclDate]
           : [current.invoiceDate],
         ["VAT", "CIT"],
+        actorUserId,
+        intent === "post" || current.status === "POSTED",
       );
       await purchaseEditable(tx, organisationId, current);
       if (intent === "post") {
@@ -309,7 +320,7 @@ async function changeStatus(slug: string, kind: Kind, form: FormData) {
         updatedAt,
       );
       previous = current.status;
-      await assertOpenPeriods(tx, organisationId, [current.date], ["CIT"]);
+      await assertOpenPeriods(tx, organisationId, [current.date], ["CIT"], actorUserId);
       if (intent === "post" && previous !== "DRAFT")
         throw new BusinessDocumentError("Only drafts can be posted.");
       await tx.expense.update({ where, data, select: { id: true } });

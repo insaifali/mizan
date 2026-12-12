@@ -10,4 +10,9 @@ export const roleSchema = z.enum(["OWNER", "ACCOUNTANT", "BOOKKEEPER", "VIEWER"]
 export const memberId = z.cuid();
 export const inviteToken = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 export const inviteEmail = z.string().trim().max(254).toLowerCase().pipe(z.email());
-export type BusinessFormState = { error?: string; success?: string; inviteLink?: string };
+export type BusinessFormState = {
+  error?: string;
+  success?: string;
+  inviteLink?: string;
+  destination?: string;
+};

@@ -210,6 +210,7 @@ export async function loadCit(slug: string, query: unknown) {
     dateRule,
     penaltyRule,
     revenue,
+    costs,
     postedCosts: sumCitAmounts(costs.map((row) => row.amount)),
     result,
     notice,

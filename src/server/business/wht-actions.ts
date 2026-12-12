@@ -140,7 +140,7 @@ export async function saveWhtPayment(slug: string, _state: WhtActionState, form:
           "This payment form has already been used. Refresh before recording another payment.",
         );
       }
-      await assertOpenPeriods(tx, organisationId, [paymentDate], ["WHT"]);
+      await assertOpenPeriods(tx, organisationId, [paymentDate], ["WHT"], actorUserId);
       const { result, rule } = await prepareOutgoingWht(slug, data, tx);
       if (!result.wht.eq(data.expectedWht))
         throw new BusinessDocumentError(
@@ -197,7 +197,7 @@ export async function saveWhtReceipt(slug: string, _state: WhtActionState, form:
     "Certificate received and recorded.",
     async (tx, organisationId, actorUserId) => {
       const paymentDate = utcWhtDate(data.date);
-      await assertOpenPeriods(tx, organisationId, [paymentDate], ["WHT", "CIT"]);
+      await assertOpenPeriods(tx, organisationId, [paymentDate], ["WHT", "CIT"], actorUserId);
       const party = await tx.party.findFirst({
         where: { organisationId, id: data.partyId },
         select: { id: true },
@@ -281,7 +281,7 @@ export async function recordWhtRemittance(slug: string, _state: WhtActionState, 
       const deductionDates = [...new Set(entries.map((entry) => entry.paymentDate.getTime()))].map(
         (value) => new Date(value),
       );
-      await assertOpenPeriods(tx, organisationId, deductionDates, ["WHT"]);
+      await assertOpenPeriods(tx, organisationId, deductionDates, ["WHT"], actorUserId);
       const existing = await tx.orgTaxPayment.findFirst({
         where: {
           organisationId,

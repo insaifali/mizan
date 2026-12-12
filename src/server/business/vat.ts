@@ -140,7 +140,7 @@ export async function loadVatSchedule(slug: string, start: string) {
             { customsDeclDate: { lte: utc(cutoff) } },
           ],
         },
-        orderBy: [{ invoiceDate: "asc" }, { supplierInvoiceNo: "asc" }],
+        orderBy: [{ invoiceDate: "asc" }, { supplierInvoiceNo: "asc" }, { id: "asc" }],
         select: {
           id: true,
           supplierInvoiceNo: true,

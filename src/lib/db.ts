@@ -11,6 +11,8 @@ function createPrismaClient() {
   return new PrismaClient({ adapter });
 }
 
-export const prisma = globalForPrisma.prisma ?? createPrismaClient();
+// A regenerated client can be loaded while the dev server is still running.
+const cached = globalForPrisma.prisma;
+export const prisma = cached instanceof PrismaClient ? cached : createPrismaClient();
 
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;

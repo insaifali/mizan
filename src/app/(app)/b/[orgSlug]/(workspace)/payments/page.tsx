@@ -1,3 +1,6 @@
+import { PeriodLink } from "@/components/business/period-link";
+import { isFrozen } from "@/lib/business/period-workflow";
+import { getPeriodRecord } from "@/server/business/period-data";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import {
@@ -21,6 +24,8 @@ export default async function PaymentsPage({
   const { month: query } = await searchParams;
   const { role, month, currentMonth, period, currency, parties, rows, outstanding } =
     await loadWhtMonth(orgSlug, query);
+  const record = await getPeriodRecord(orgSlug, "WHT", period.start);
+  const frozen = record.existing && isFrozen(record.existing.status);
   const { year, certificates, credit } = await loadWhtCredits(orgSlug, period.start);
   const today = vatToday();
   const base = `/b/${orgSlug}/payments`;
@@ -69,7 +74,8 @@ export default async function PaymentsPage({
           )}
         </nav>
       </div>
-      {canRecord && (
+      <PeriodLink slug={orgSlug} period={record} />
+      {!frozen && canRecord && (
         <div className="grid items-start gap-3 xl:grid-cols-2">
           <details className="panel px-5">
             <summary className="min-h-11 cursor-pointer py-4 text-lg font-medium">
@@ -128,75 +134,83 @@ export default async function PaymentsPage({
           </details>
         </div>
       )}
-      <section className="panel space-y-3 p-5">
-        <h2 className="text-xl font-medium">Tax we withheld</h2>
-        <p className="text-sm text-muted-foreground">
-          Outstanding for {monthName}{" "}
-          <strong className="text-foreground">{money(outstanding.toFixed(2))}</strong>
+      {frozen ? (
+        <p className="panel p-5">
+          Open the period workflow to view the frozen withholding figures.
         </p>
-        {rows.length === 0 ? (
+      ) : (
+        <section className="panel space-y-3 p-5">
+          <h2 className="text-xl font-medium">Tax we withheld</h2>
           <p className="text-sm text-muted-foreground">
-            No supplier payments recorded for this month.
+            Outstanding for {monthName}{" "}
+            <strong className="text-foreground">{money(outstanding.toFixed(2))}</strong>
           </p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {rows.map((row) => (
-              <li key={row.id} className="grid gap-2 py-3 md:grid-cols-[minmax(0,1fr)_auto]">
-                <div className="wrap-anywhere">
-                  <p className="font-medium">{row.party.name}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {vatDate(whtIso(row.paymentDate))} · {row.label}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    Gross {money(row.gross.toFixed(2))} · Net paid {money(row.net.toFixed(2))}
-                  </p>
-                  {row.certificateNo && (
-                    <Link
-                      className="inline-flex min-h-11 items-center text-sm underline"
-                      href={`${base}/certificates/${row.id}`}
-                    >
-                      Open withholding certificate
-                    </Link>
-                  )}
-                </div>
-                <div className="text-sm">
-                  <p className="font-medium">{money(row.wht.toFixed(2))} withheld</p>
-                  {row.remittedInPayment ? (
-                    <p className="wrap-anywhere text-muted-foreground">
-                      Remitted {vatDate(whtIso(row.remittedInPayment.paidOn))}
-                      {row.remittedInPayment.reference && ` · ${row.remittedInPayment.reference}`}
-                    </p>
-                  ) : row.wht.isZero() ? (
-                    <p className="text-muted-foreground">No remittance required</p>
-                  ) : row.due ? (
-                    <p className={row.due < today ? "text-danger" : "text-muted-foreground"}>
-                      {row.due < today ? "Overdue since" : "Due"} {vatDate(row.due)}
-                    </p>
-                  ) : (
-                    <p className="text-muted-foreground">Remittance deadline needs verification</p>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        {canRemit && outstanding.gt(0) && (
-          <details className="border-t pt-2">
-            <summary className="min-h-11 cursor-pointer py-3 font-medium">
-              Record a remittance to IRD
-            </summary>
-            <p className="mb-3 text-sm text-muted-foreground">
-              Use this after paying the full outstanding amount for this month.
+          {rows.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No supplier payments recorded for this month.
             </p>
-            <WhtRemittanceForm
-              slug={orgSlug}
-              month={month}
-              today={today}
-              amount={outstanding.toFixed(2)}
-            />
-          </details>
-        )}
-      </section>
+          ) : (
+            <ul className="divide-y divide-border">
+              {rows.map((row) => (
+                <li key={row.id} className="grid gap-2 py-3 md:grid-cols-[minmax(0,1fr)_auto]">
+                  <div className="wrap-anywhere">
+                    <p className="font-medium">{row.party.name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {vatDate(whtIso(row.paymentDate))} · {row.label}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      Gross {money(row.gross.toFixed(2))} · Net paid {money(row.net.toFixed(2))}
+                    </p>
+                    {row.certificateNo && (
+                      <Link
+                        className="inline-flex min-h-11 items-center text-sm underline"
+                        href={`${base}/certificates/${row.id}`}
+                      >
+                        Open withholding certificate
+                      </Link>
+                    )}
+                  </div>
+                  <div className="text-sm">
+                    <p className="font-medium">{money(row.wht.toFixed(2))} withheld</p>
+                    {row.remittedInPayment ? (
+                      <p className="wrap-anywhere text-muted-foreground">
+                        Remitted {vatDate(whtIso(row.remittedInPayment.paidOn))}
+                        {row.remittedInPayment.reference && ` · ${row.remittedInPayment.reference}`}
+                      </p>
+                    ) : row.wht.isZero() ? (
+                      <p className="text-muted-foreground">No remittance required</p>
+                    ) : row.due ? (
+                      <p className={row.due < today ? "text-danger" : "text-muted-foreground"}>
+                        {row.due < today ? "Overdue since" : "Due"} {vatDate(row.due)}
+                      </p>
+                    ) : (
+                      <p className="text-muted-foreground">
+                        Remittance deadline needs verification
+                      </p>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {canRemit && outstanding.gt(0) && (
+            <details className="border-t pt-2">
+              <summary className="min-h-11 cursor-pointer py-3 font-medium">
+                Record a remittance to IRD
+              </summary>
+              <p className="mb-3 text-sm text-muted-foreground">
+                Use this after paying the full outstanding amount for this month.
+              </p>
+              <WhtRemittanceForm
+                slug={orgSlug}
+                month={month}
+                today={today}
+                amount={outstanding.toFixed(2)}
+              />
+            </details>
+          )}
+        </section>
+      )}
       <section className="panel space-y-3 p-5">
         <h2 className="text-xl font-medium">Certificates received</h2>
         <p className="text-sm text-muted-foreground">
