@@ -1,4 +1,4 @@
-import { d, roundMoney, sum, ZERO } from "@/lib/money";
+import { d, roundMoney, sum, ZERO, type Decimal } from "@/lib/money";
 import { RuleNeedsVerification } from "@/lib/rules/errors";
 import type { RuleParams, VatTreatment } from "@/lib/rules/schemas";
 import { addMonths, inRange, type DateRange } from "./dates";
@@ -45,6 +45,21 @@ type Purchase = {
   lines: { id: string; vat: Amount; inputVatStatus: "CLAIMABLE" | "NOT_CLAIMABLE" | "APPORTION" }[];
 };
 
+export type VatInputStatus =
+  | Purchase["lines"][number]["inputVatStatus"]
+  | "CLAIMED_ELSEWHERE"
+  | "EXPIRED"
+  | "UNALLOCATED"
+  | "APPORTION_PENDING"
+  | "MISSING_CUSTOMS";
+
+type PurchaseResult = {
+  id: string;
+  deadline: string | null;
+  inputVat: Decimal;
+  lines: (Purchase["lines"][number] & { status: VatInputStatus; inputVat: Decimal })[];
+};
+
 export function computeVatRecoveryRatio(
   totals: { taxableSupplies: Amount; totalSupplies: Amount },
   rule?: RuleParams<"LK_VAT_APPORTIONMENT">,
@@ -67,6 +82,9 @@ export function computeVatPeriod(input: {
   purchases: Purchase[];
   period: DateRange & { id: string };
   filingDate: string;
+  // Schedules can show pending lines without treating their provisional net as final.
+  listUnallocated?: boolean;
+  listPendingApportionment?: boolean;
   rule: RuleParams<"LK_VAT_INPUT_CREDIT_LIMITS"> & RuleParams<"LK_VAT_DEADLINES">;
   recovery?: Parameters<typeof computeVatRecoveryRatio>[0] & {
     rule: RuleParams<"LK_VAT_APPORTIONMENT">;
@@ -77,53 +95,109 @@ export function computeVatPeriod(input: {
     (sale) => sale.status === "POSTED" && inRange(sale.taxPoint, period),
   );
   const outputVat = roundMoney(sum(sales.map((sale) => sale.vat)));
+  let recoveryRatio: ReturnType<typeof d> | undefined;
+  if (input.recovery) {
+    try {
+      recoveryRatio = computeVatRecoveryRatio(input.recovery, input.recovery.rule);
+    } catch (error) {
+      if (!(error instanceof RuleNeedsVerification) || !input.listPendingApportionment) throw error;
+    }
+  }
   const purchases = input.purchases
-    .filter((purchase) => purchase.status === "POSTED" && purchase.invoiceDate <= period.end)
-    .flatMap((purchase) => {
+    .filter((purchase) => purchase.status === "POSTED")
+    .flatMap<PurchaseResult>((purchase) => {
       const date = purchase.isImport ? purchase.customsDeclDate : purchase.invoiceDate;
-      if (!date) throw new RuleNeedsVerification("Missing customs declaration date");
+      if (purchase.invoiceDate > period.end) return [];
+      const claimedElsewhere =
+        purchase.claimedInPeriodId && purchase.claimedInPeriodId !== period.id;
+      if (!date) {
+        if (!input.listPendingApportionment)
+          throw new RuleNeedsVerification("Missing customs declaration date");
+        return [
+          {
+            id: purchase.id,
+            deadline: null,
+            inputVat: ZERO,
+            lines: purchase.lines.map((line) => ({
+              ...line,
+              status: claimedElsewhere
+                ? "CLAIMED_ELSEWHERE"
+                : line.inputVatStatus === "NOT_CLAIMABLE" || d(line.vat).isZero()
+                  ? "NOT_CLAIMABLE"
+                  : "MISSING_CUSTOMS",
+              inputVat: ZERO,
+            })),
+          },
+        ];
+      }
       if (date > period.end) return [];
       const deadline = addMonths(
         date,
         purchase.isImport ? rule.inputCreditLimitMonthsImport : rule.inputCreditLimitMonthsLocal,
       );
-      const claimedElsewhere =
-        purchase.claimedInPeriodId && purchase.claimedInPeriodId !== period.id;
       const expired = deadline < period.end || deadline < input.filingDate;
 
+      let unroundedTotal = ZERO;
+      let roundedTotal = ZERO;
       const lines = purchase.lines.map((line) => {
-        const status = claimedElsewhere
+        const unallocated =
+          input.listUnallocated &&
+          !purchase.claimedInPeriodId &&
+          date < period.start &&
+          purchase.invoiceDate < period.start;
+        const status: VatInputStatus = claimedElsewhere
           ? "CLAIMED_ELSEWHERE"
-          : line.inputVatStatus === "NOT_CLAIMABLE"
+          : line.inputVatStatus === "NOT_CLAIMABLE" || d(line.vat).isZero()
             ? "NOT_CLAIMABLE"
             : expired
               ? "EXPIRED"
-              : line.inputVatStatus;
+              : unallocated
+                ? "UNALLOCATED"
+                : line.inputVatStatus === "APPORTION" &&
+                    !recoveryRatio &&
+                    input.listPendingApportionment
+                  ? "APPORTION_PENDING"
+                  : line.inputVatStatus;
         let inputVat = ZERO;
         if (status === "CLAIMABLE") inputVat = d(line.vat);
         if (status === "APPORTION") {
-          if (!input.recovery) throw new RuleNeedsVerification("VAT apportionment");
-          inputVat = d(line.vat).times(
-            computeVatRecoveryRatio(input.recovery, input.recovery.rule),
-          );
+          if (!recoveryRatio) throw new RuleNeedsVerification("VAT apportionment");
+          inputVat = d(line.vat).times(recoveryRatio);
         }
-        return { ...line, status, inputVat };
+        unroundedTotal = unroundedTotal.plus(inputVat);
+        const nextRoundedTotal = roundMoney(unroundedTotal);
+        const roundedInputVat = nextRoundedTotal.minus(roundedTotal);
+        roundedTotal = nextRoundedTotal;
+        return { ...line, status, inputVat: roundedInputVat };
       });
       return [
         {
           id: purchase.id,
           deadline,
           lines,
-          inputVat: roundMoney(sum(lines.map((line) => line.inputVat))),
+          inputVat: roundedTotal,
         },
       ];
     });
   const inputClaimable = sum(purchases.map((purchase) => purchase.inputVat));
+  const hasPending = purchases.some(({ lines }) =>
+    lines.some(({ status }) => status === "APPORTION_PENDING" || status === "MISSING_CUSTOMS"),
+  );
+  const expiredVat = roundMoney(
+    sum(
+      purchases.flatMap(({ lines }) =>
+        lines.filter((line) => line.status === "EXPIRED").map((line) => line.vat),
+      ),
+    ),
+  );
   const netVat = outputVat.minus(inputClaimable);
   const status = netVat.gt(0) ? "PAYABLE" : netVat.lt(0) ? "EXCESS" : "NIL";
   return {
     outputVat,
+    hasPending,
+    recoveryRatio,
     inputClaimable,
+    expiredVat,
     netVat,
     status,
     sales,
@@ -143,4 +217,17 @@ export function classifyVatExcess(): never {
 
 export function vatBaseIncludesSscl(): never {
   throw new RuleNeedsVerification("VAT and SSCL interaction");
+}
+
+export function vatRecoveryTurnover(lines: { net: Amount; treatment: VatTreatment }[]) {
+  return {
+    taxableSupplies: sum(
+      lines
+        .filter((line) => line.treatment === "STANDARD" || line.treatment === "ZERO_RATED")
+        .map((line) => line.net),
+    ),
+    totalSupplies: sum(
+      lines.filter((line) => line.treatment !== "OUT_OF_SCOPE").map((line) => line.net),
+    ),
+  };
 }

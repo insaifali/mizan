@@ -463,3 +463,76 @@ describe("business thresholds and deadline status", () => {
     expect(obligationStatus("2026-07-22", "2026-07-14", false)).toBe("UPCOMING");
   });
 });
+
+describe("VAT schedule previews", () => {
+  it("lists expired and older unallocated credits without counting them in the current period", () => {
+    const result = computeVatPeriod({
+      sales: [sale("180")],
+      purchases: [purchase("25", "2025-10-15"), purchase("20", "2026-10-15"), purchase("30")],
+      period: month,
+      rule: claimRule,
+      filingDate: "2026-12-15",
+      listUnallocated: true,
+      listPendingApportionment: true,
+    });
+    expect(result.purchases.map((row) => row.lines[0].status)).toEqual([
+      "EXPIRED",
+      "UNALLOCATED",
+      "CLAIMABLE",
+    ]);
+    expect([result.expiredVat, result.inputClaimable, result.netVat].map(String)).toEqual([
+      "25",
+      "30",
+      "150",
+    ]);
+  });
+
+  it("flags apportioned and imported lines that cannot be verified", () => {
+    const apportioned = purchase("30");
+    const result = computeVatPeriod({
+      sales: [],
+      purchases: [
+        { ...apportioned, lines: [{ ...apportioned.lines[0], inputVatStatus: "APPORTION" }] },
+        { ...purchase("20"), isImport: true },
+        { ...purchase("20"), isImport: true, claimedInPeriodId: "oct" },
+      ],
+      period: month,
+      rule: claimRule,
+      filingDate: "2026-12-15",
+      listPendingApportionment: true,
+    });
+    expect(result.purchases.map((row) => row.lines[0].status)).toEqual([
+      "APPORTION_PENDING",
+      "MISSING_CUSTOMS",
+      "CLAIMED_ELSEWHERE",
+    ]);
+    expect(result.hasPending).toBe(true);
+    expect(result.inputClaimable.isZero()).toBe(true);
+  });
+
+  it("reconciles displayed apportioned lines to the rounded input VAT total", () => {
+    const original = purchase("0.01");
+    const result = computeVatPeriod({
+      sales: [],
+      purchases: [
+        {
+          ...original,
+          lines: ["a", "b"].map((id) => ({ id, vat: "0.01", inputVatStatus: "APPORTION" })),
+        },
+      ],
+      period: month,
+      rule: claimRule,
+      filingDate: "2026-12-15",
+      recovery: {
+        taxableSupplies: "1",
+        totalSupplies: "2",
+        rule: { apportionmentMethod: "TURNOVER_RATIO" },
+      },
+    });
+    expect(result.inputClaimable.toFixed(2)).toBe("0.01");
+    expect(result.purchases[0].lines.map((line) => line.inputVat.toFixed(2))).toEqual([
+      "0.01",
+      "0.00",
+    ]);
+  });
+});

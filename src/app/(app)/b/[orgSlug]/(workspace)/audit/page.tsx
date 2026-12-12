@@ -12,6 +12,7 @@ const actions: Record<string, string> = {
   revoke: "Invitation revoked",
   remove_member: "Member removed",
   role_change: "Member role changed",
+  export_vat: "VAT schedule exported",
   create_sale: "Sales document created",
   edit_sale: "Sales document edited",
   post_sale: "Sales document posted",

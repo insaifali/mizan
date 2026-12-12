@@ -5,7 +5,6 @@ const sections = {
   sales: "Sales",
   payments: "Payments & WHT",
   assets: "Assets",
-  tax: "Tax centre",
   calendar: "Calendar",
   reports: "Reports",
 };
